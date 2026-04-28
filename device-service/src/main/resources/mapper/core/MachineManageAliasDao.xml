@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.MachineManageAliasDao">
+    <insert id="insertMachineAliasInfo">
+        insert into t_machinetype_alias(machine_type_id,alias,ent_id,create_time) values (#{machineTypeId},#{alias},#{entId},#{createTime})
+    </insert>
+    <update id="updateMachineAliasInfo">
+        update t_machinetype_alias
+        <set>
+            <if test="alias != null">
+                alias = #{alias},
+            </if>
+        </set>
+        <where>
+            id = #{id}
+        </where>
+    </update>
+    <delete id="deleteMachineAliasInfo">
+        delete from t_machinetype_alias where id = #{id}
+    </delete>
+
+    <select id="selectMachineAliasList" resultType="com.swd.ljdw.device.entity.dto.res.MachineAliasRes">
+        select ta.id,tm.machineTypeId,ta.alias,tm.machineTypeName
+        from t_machinetype_alias ta left join tmachinetype tm on ta.machine_type_id = tm.machineTypeId
+        <where>
+            ta.ent_id = #{param.entId}
+            <if test="param.machineTypeName != null">
+                and tm.machineTypeName like CONCAT('%' , #{param.machineTypeName} , '%')
+            </if>
+            <if test="param.alias != null">
+                and ta.alias like CONCAT('%' , #{param.alias} , '%')
+            </if>
+        </where>
+        order by ta.create_time desc
+    </select>
+    <select id="selectAliasByEntIdAndAlias" resultType="java.lang.Integer">
+        select count(*) from t_machinetype_alias where ent_id = #{entId} and alias = #{alias}
+    </select>
+
+    <select id="selectMachineTypeAliasList"
+            resultType="com.swd.ljdw.device.entity.dto.req.MachineTypeAlias">
+        select id,alias,ent_id,machine_type_id,create_time from t_machinetype_alias
+        <where>
+            <if test="machineTypeIdList != null">
+                and machine_type_id in
+                <foreach collection="machineTypeIdList" item="machineTypeId" separator="," open="(" close=")">
+                    #{machineTypeId}
+                </foreach>
+            </if>
+            <if test="entIdList != null">
+                and ent_id in
+                <foreach collection="entIdList" item="entId" separator="," open="(" close=")">
+                    #{entId}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="selectAliasByEntIdAndMachineTypeId" resultType="java.lang.Integer">
+        select count(*) from t_machinetype_alias where ent_id = #{entId} and machine_type_id = #{machineTypeId}
+    </select>
+</mapper>

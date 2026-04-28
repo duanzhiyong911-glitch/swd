@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarBoundLogMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="carBoundLogMap" type="com.swd.ljdw.device.entity.pojo.userCarBound.CarBoundLogDTO">
+        <result column="id" property="id" />
+        <result column="imei" property="imei" />
+        <result column="machine_type" property="machineType" />
+        <result column="machine_name" property="machineName" />
+        <result column="operate_type" property="operateType" />
+        <result column="operate_user_id" property="operateUserId" />
+        <result column="operate_user_name" property="operateUserName" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, imei, machine_type, machine_name, operate_type, operate_user_id, operate_user_name, create_time, update_time
+    </sql>
+
+	<sql id="Base_Table">
+		client_car_bound_log
+	</sql>
+
+    <select id="selectPage" resultType="com.swd.ljdw.device.entity.pojo.userCarBound.CarBoundLogDTO">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_car_bound_log
+        <where>
+            <if test="param.imei != null and param.imei != ''">
+                and imei = #{param.imei}
+            </if>
+            <if test="param.operateType != null">
+                and operate_type = #{param.operateType}</if>
+            <if test="param.startTime != null">
+                and <![CDATA[create_time > #{param.startTime} ]]>
+            </if>
+            <if test="param.endTime != null">
+                and <![CDATA[create_time <= #{param.endTime}]]>
+            </if>
+
+        </where>
+        ORDER BY create_time DESC
+        limit #{param.offset},${param.pageSize}
+    </select>
+
+    <select id="selectPageCount" resultType="java.lang.Long" >
+        select
+         count(*)
+        from
+        client_car_bound_log
+        <where>
+            <if test="param.imei != null and param.imei != ''">
+                and imei = #{param.imei}
+            </if>
+            <if test="param.operateType != null">
+                and operate_type = #{param.operateType}
+            </if>
+            <if test="param.startTime != null">
+                and <![CDATA[create_time > #{param.startTime} ]]>
+            </if>
+            <if test="param.endTime != null">
+                and <![CDATA[create_time <= #{param.endTime}]]>
+            </if>
+        </where>
+    </select>
+
+    <!--
+    xml 中建议编写复杂的sql，以下为参考：
+    1、一对一查询（association）：
+    <resultMap id="courseLocationTree" type="com.southsmart.training.model.dto.web.LocationDTO">
+        <result column="courseId" property="id"/>
+        <result column="name" property="name"/>
+        <association property="children" select="com.southsmart.training.mapper.TaskInfoMapper.selectTaskLocationTree"
+                     column="{courseId=courseId,userId=userId}">
+        </association>
+    </resultMap>
+
+    <select id="selectCourseLocationTree" resultMap="courseLocationTree">
+        SELECT c.id as courseId, c.name, 'COURSE' as type, '${userId}' as userId
+        FROM course_info c
+        where c.status !='NEW' and c.operator_id = #{userId}
+        union all
+        SELECT null as courseId, '无课程任务' as name, 'COURSE' as type, '${userId}' as userId
+    </select>
+
+    2、一对多查询（collection）：
+    <resultMap id="courseTask" type="com.southsmart.training.model.dto.web.CourseTaskDTO">
+        <result column="courseid" property="id"/>
+        <result column="coursename" property="name"/>
+        <collection property="taskList" ofType="com.southsmart.training.model.dto.web.CourseTaskDTO">
+            <id column="taskid" property="id"/>
+            <result column="taskname" property="name"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectCourseTask" resultMap="courseTask">
+        SELECT t.id                     as taskid,
+               t.name                   as taskname,
+               COALESCE(c.id, t.id)     as courseid,
+               COALESCE(c.name, t.name) as coursename
+        FROM rel_task_user ru
+                 inner join task_info t on ru.task_id = t.id
+                 inner join course_info c on t.course_id = c.id
+        where user_id = #{userId} and t.status != 'NEW'
+    </select>
+
+    3、列表循环：
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO
+			<include refid="Base_Table" />
+        VALUES
+        <foreach collection="list" item="obj" index="index" separator=",">
+            ( #{obj.id}, #{obj.imei}, #{obj.machineType}, #{obj.machineName}, #{obj.operateType}, #{obj.operateUserId}, #{obj.operateUserName}, #{obj.createTime}, #{obj.updateTime} )
+        </foreach>
+    </insert>
+
+
+    4、分页参考
+    <select id="findByPage" resultMap="carBoundLogMap" parameterType="com.swd.ljdw.web.profit.model.po.CarBoundLog">
+        select
+        <include refid="Base_Column_List" />
+        from
+        <include refid="Base_Table" />
+        <where>
+                     <if test="param.id != null and param.id != ''">AND id = #{param.id}</if>
+                    <if test="param.imei != null and param.imei != ''">AND imei LIKE CONCAT('%',#{param.imei},'%')</if>
+                    <if test="param.machineType != null and param.machineType != ''">AND machine_type LIKE CONCAT('%',#{param.machineType},'%')</if>
+                    <if test="param.machineName != null and param.machineName != ''">AND machine_name LIKE CONCAT('%',#{param.machineName},'%')</if>
+                    <if test="param.operateType != null and param.operateType != ''">AND operate_type LIKE CONCAT('%',#{param.operateType},'%')</if>
+                    <if test="param.operateUserId != null and param.operateUserId != ''">AND operate_user_id LIKE CONCAT('%',#{param.operateUserId},'%')</if>
+                    <if test="param.operateUserName != null and param.operateUserName != ''">AND operate_user_name LIKE CONCAT('%',#{param.operateUserName},'%')</if>
+                    <if test="param.createTime != null and param.createTime != ''">AND create_time LIKE CONCAT('%',#{param.createTime},'%')</if>
+                    <if test="param.updateTime != null and param.updateTime != ''">AND update_time LIKE CONCAT('%',#{param.updateTime},'%')</if>
+        </where>
+    </select>
+    -->
+
+</mapper>

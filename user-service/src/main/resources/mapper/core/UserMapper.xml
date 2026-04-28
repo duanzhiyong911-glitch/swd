@@ -1,0 +1,581 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.UserDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		userId,parentId,userType,userName,password,
+		date_format(joinTime,'%Y-%m-%d %H:%i:%s') as joinTime,
+        date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,
+		name,linkMan,linkPhone,email,address,imageURL,rechargeURL,remark,subAlarm,major
+		,mobileNumbers,postcode,available, timeZoneSecond,lang,parentLink,index_parent_link as indexParentLink
+	</sql>
+
+	<!-- 根据帐号查询 -->
+	<select id="getByName" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select <include refid="Base_Column_List" /> from tUser where userName=#{userName}
+	</select>
+
+	<!-- 根据Id查询 -->
+	<select id="getByUserId" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="Long">
+		select <include refid="Base_Column_List" /> from tUser where userId=#{userId}
+	</select>
+	<!-- 特定用户 -->
+	<select id="getSpecificUser" resultType="java.lang.Integer" >
+		select count(1) from tUser where userId=#{userId} and parentLink like CONCAT('%',#{specificUserId},'%')
+	</select>
+
+
+	<!-- 根据父Id查询 -->
+	<select id="getByParentId" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="Long">
+		select
+			ten.ent_id as userId,ten.parent_id as parentId,ten.ent_type as userType,tem.user_name as userName,tem.password,
+			date_format(ten.create_time,'%Y-%m-%d %H:%i:%s') as joinTime,
+			date_format(ten.update_time,'%Y-%m-%d %H:%i:%s') as updateTime,
+			tem.nick_name as name,ten.link_man as linkMan,ten.phone as linkPhone,ten.email,ten.address,ten.image_url as imageURL,ten.remark,tem.subAlarm
+				,tem.postcode,ten.status as available,tem.time_zone as timeZoneSecond,tem.lang,ten.parent_link as parentLink
+
+		from t_enterprise ten
+				 left join t_employee tem on ten.ent_id=tem.ent_id
+
+		    where ten.parent_id=#{parentId}
+
+		               order by tem.nick_name asc
+	</select>
+
+	<!-- 根据用户id批量查询 -->
+	<select id="getByUserIdBatch" resultType="com.swd.ljdw.user.entity.pojo.User">
+		select
+		     ten.ent_id as userId,ten.parent_id as parentId,ten.ent_type as userType,tem.user_name as userName,tem.password,
+			date_format(ten.create_time,'%Y-%m-%d %H:%i:%s') as joinTime,
+			date_format(ten.update_time,'%Y-%m-%d %H:%i:%s') as updateTime,
+		    tem.nick_name as name,ten.link_man as linkMan,ten.phone as linkPhone,ten.email,ten.address,ten.image_url as imageURL,ten.remark,tem.subAlarm
+			,tem.postcode,ten.status as available,tem.time_zone as timeZoneSecond,tem.lang,ten.parent_link as parentLink
+
+		from t_enterprise ten
+			left join t_employee tem on ten.ent_id=tem.ent_id
+		<where>
+			employee_id in
+			<foreach collection="userIds" item="userId" separator="," open="(" close=")">
+				#{userId}
+			</foreach>
+		</where>
+	</select>
+
+	<!-- 根据登陆账号或者用户名查找，模糊查询数量过滤最多100条 -->
+	<select id="queryByUserNameOrName" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select
+			ten.ent_id as userId,ten.parent_id as parentId,ten.ent_type as userType,tem.user_name as userName,tem.password,
+			date_format(ten.create_time,'%Y-%m-%d %H:%i:%s') as joinTime,
+			date_format(ten.update_time,'%Y-%m-%d %H:%i:%s') as updateTime,
+			tem.nick_name as name,ten.link_man as linkMan,ten.phone as linkPhone,ten.email,ten.address,ten.image_url as imageURL,ten.remark,tem.subAlarm
+				,tem.postcode,ten.status as available,tem.time_zone as timeZoneSecond,tem.lang,ten.parent_link as parentLink
+
+		from t_enterprise ten
+				 left join t_employee tem on ten.ent_id=tem.ent_id
+
+		where tem.user_name like CONCAT('%',#{condition},'%') or tem.nick_name like CONCAT('%',#{condition},'%') limit 0,100
+
+	</select>
+
+	<!-- 根据Id查询 -->
+	<select id="getByEntId" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="Long">
+		select
+			ten.ent_id as userId,ten.parent_id as parentId,ten.ent_type as userType,tem.user_name as userName,tem.password,
+			date_format(ten.create_time,'%Y-%m-%d %H:%i:%s') as joinTime,
+			date_format(ten.update_time,'%Y-%m-%d %H:%i:%s') as updateTime,
+			tem.nick_name as name,ten.link_man as linkMan,ten.phone as linkPhone,ten.email,ten.address,ten.image_url as imageURL,ten.remark,tem.subAlarm
+				,tem.postcode,ten.status as available,tem.time_zone as timeZoneSecond,tem.lang,ten.parent_link as parentLink
+
+		from t_enterprise ten
+				 left join t_employee tem on ten.ent_id=tem.ent_id
+
+		    where tem.employee_id=#{userId}
+	</select>
+
+	<select id="queryByUserNameOrNameWithSize" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select ten.ent_id as userId, tem.nick_name as name ,ten.ent_type as userType,tem.user_name as userName, ten.parent_id as parentId
+
+		from t_enterprise ten
+				 left join t_employee tem on ten.ent_id=tem.ent_id
+
+		where tem.user_name like CONCAT('%',#{condition},'%') or tem.nick_name like CONCAT('%',#{condition},'%') limit 0,${size}
+	</select>
+
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		insert into tUser(userId,parentId,userType,userName,password,name,linkMan,linkPhone,
+							email,address,rechargeURL,remark,subAlarm,major,mobileNumbers,postcode,available, parentLink, index_parent_link)
+		values (#{userId},#{parentId},#{userType},#{userName},#{password},#{name},#{linkMan},#{linkPhone},
+							#{email},#{address},#{rechargeURL},#{remark},#{subAlarm},#{major},#{mobileNumbers},#{postcode},#{available}, #{parentLink}, #{indexParentLink})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser set userType=#{userType},name=#{name},linkMan=#{linkMan},linkPhone=#{linkPhone},
+		email=#{email},address=#{address},rechargeURL=#{rechargeURL},remark=#{remark},
+		subAlarm=#{subAlarm},major=#{major},updateTime=#{updateTime},mobileNumbers=#{mobileNumbers},
+		<if test="available != null">
+			available=#{available},
+		</if>
+		postcode=#{postcode}
+		where userId=#{userId}
+	</update>
+
+	<update id="updateSubAlarm" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser set subAlarm=#{subAlarm} where userId=#{userId}
+	</update>
+	
+	<!-- 更新父id -->
+	<update id="updateParentId" parameterType="map">
+		update tUser set parentId=#{parentId},updateTime=#{updateTime} where userId=#{userId}
+	</update>
+
+	<!-- 修改密码 -->
+	<update id="updatePsw" parameterType="map">
+		update tUser set password=#{password},updateTime=#{updateTime} where userId=#{userId}
+	</update>
+
+
+
+	<!-- 根据用户id批量查询 -->
+	<update id="updateMajorBatch" parameterType="map">
+		update tUser set major=0,updateTime=#{updateTime} where userId in(${userIds})
+	</update>
+
+	<!-- 删除 -->
+	<delete id="del" parameterType="Long">
+		delete from tUser where userId=#{userId}
+	</delete>
+	
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryByParentIdPageCount" parameterType="map" resultType="Integer">
+		select count(1) from tUser  where parentId=#{parentId}
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="queryByParentIdPage" parameterType="map" resultType="com.swd.ljdw.user.entity.pojo.User">
+		select <include refid="Base_Column_List" /> from tUser where parentId=#{parentId}
+		order by userId limit ${rowIndex},${rowCount}
+	</select>
+	
+
+	<!-- 根据登录名或者用户名查找，二选一，前台下拉列表使用，选取10个  -->
+	<select id="queryByUserNameOrNameSeparate" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		 select  <include refid="Base_Column_List" /> from tUser where 1=1
+		<if test="userName != null"> and userName like CONCAT('%' , #{userName} , '%') </if>
+		<if test="name != null"> and name like CONCAT('%' , #{name} , '%') </if>  limit 0,10
+	</select>
+	
+	<!-- 根据用户名查询第一条数据 -->
+	<select id="queryTop1ByName" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select  <include refid="Base_Column_List" /> from tUser where name=#{name} and userId in(${userIds}) limit 0,1
+	</select>
+	
+	<!-- 查询所有子代理商 -->
+	<select id="getAllChildId" resultType="Long" parameterType="String">
+ 		select userId from tUser where index_parent_link like CONCAT(#{parentLink},'%')
+	</select>
+	
+	<!-- 设置用户状态 -->
+	<update id="updateuser" parameterType="map">
+	  update tUser set available=#{available} where userId =#{userId}
+	</update>
+
+    <update id="updateSelective">
+	 	update tUser
+	 	<set>
+	 		<if test="userType != null">
+				userType=#{userType},
+			</if>
+			<if test="name != null and name != ''">
+				name=#{name},
+			</if>
+			<if test="linkPhone != null">
+				linkPhone=#{linkPhone},
+			</if>
+			<if test="linkMan != null">
+				linkMan=#{linkMan},
+			</if>
+			<if test="email != null">
+				email=#{email},
+			</if>
+			<if test="address != null">
+				address=#{address},
+			</if>
+
+			<if test="rechargeURL != null">
+				rechargeURL=#{rechargeURL},
+			</if>
+			<if test="remark != null">
+				remark=#{remark},
+			</if>
+			<if test="subAlarm != null">
+				subAlarm=#{subAlarm},
+			</if>
+			<if test="major != null">
+				major=#{major},
+			</if>
+			<if test="mobileNumbers != null">
+				mobileNumbers=#{mobileNumbers},
+			</if>
+			<if test="postcode != null">
+				postcode=#{postcode},
+			</if>
+			<if test="available != null">
+				available=#{available},
+			</if>
+			updateTime=#{updateTime}
+		</set>
+		where userId =#{userId}
+	</update>
+
+	<!--用于修改基本信息-->
+	<update id="updateBaseSelective">
+		update tUser
+		<set>
+			<if test="name != null and name != ''">
+				name=#{name},
+			</if>
+			<if test="linkPhone != null">
+				linkPhone=#{linkPhone},
+			</if>
+			<if test="linkMan != null">
+				linkMan=#{linkMan},
+			</if>
+			<if test="email != null">
+				email=#{email},
+			</if>
+			<if test="address != null">
+				address=#{address},
+			</if>
+			<if test="remark != null">
+				remark=#{remark},
+			</if>
+			<if test="mobileNumbers != null">
+				mobileNumbers=#{mobileNumbers},
+			</if>
+			<if test="postcode != null">
+				postcode=#{postcode},
+			</if>
+			updateTime=#{updateTime}
+		</set>
+		where userId =#{userId}
+	</update>
+
+	<update id="updateBaseInfo" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser
+		<set>
+			<if test="timeZoneSecond != null">
+				timeZoneSecond = #{timeZoneSecond},
+			</if>
+			<if test="lang != null and lang != ''">
+				lang = #{lang},
+			</if>
+		</set>
+		where userId =#{userId}
+	</update>
+
+	<!-- 获取用户状态 -->
+	<select id="getUserStatus" parameterType="Long" resultType="Boolean">
+	 select available from tUser where userId=#{userId}
+	</select>
+
+
+	<!-- 查询用户的所有权限 -->
+	<select id="queryAllPerms" resultType="string" parameterType="map">
+		select m.perms from sys_user_role ur
+			LEFT JOIN sys_role_menu rm on ur.roleId = rm.roleId
+			LEFT JOIN sys_menu m on rm.menuId = m.menuId
+		where ur.userId = #{userId} and ur.userType = #{userType}
+	</select>
+
+	<!-- 查询用户的所有菜单ID -->
+	<select id="queryAllMenuId" resultType="long">
+		select distinct rm.menuId from sys_user_role ur
+			LEFT JOIN sys_role_menu rm on ur.roleId = rm.roleId
+		where ur.userId = #{userId} and ur.userType = #{userType}
+	</select>
+
+	<select id="getAllUserId" resultType="long">
+		select userId from tUser
+	</select>
+	<select id="getAllUserWithRelationPid" resultType="com.swd.ljdw.user.entity.pojo.User">
+		select userId, parentId from tUser
+	</select>
+
+	<select id="getAllCount" resultType="java.lang.Integer">
+			select count(1) from tUser
+	</select>
+
+	<!--<select id="getAllChildCount" resultType="java.lang.Integer">
+		with
+		    t1 as(
+		        select userId, parentId from tUser
+		    ),
+		    t2 as(
+		        select * from t1 where userId= #{userId}
+		        union all
+		        select t1.* from t2 inner join t1
+		        on t2.userId=t1.parentId
+		    )
+		select count(1) from t2
+	</select>-->
+
+	<select id="getDirectSubCount" resultType="java.lang.Integer">
+		select count(1) from tUser where parentId = #{userId}
+	</select>
+    <select id="getBaseUserByUserType" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="Integer">
+		select userId, parentId from tUser where userType = #{userType}
+	</select>
+
+	<select id="getList" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+
+			select  <include refid="Base_Column_List" />
+			from tUser
+			<where>
+				<choose>
+					<when test="admin"> </when>
+					<when test="parentId != null"> parentId = #{parentId}</when>
+
+					<when test="parentLink != null">index_parent_link like CONCAT(#{parentLink},'%') and userId != #{userId}</when>
+					<otherwise></otherwise>
+				</choose>
+				<if test="available != null">and available = #{available}</if>
+				<if test="userType != null">and userType = #{userType}</if>
+				<choose>
+					<when  test="userName != null and userName !=''">and userName like  CONCAT('%' , #{userName} , '%') </when>
+					<when test="name != null and name !=''">>and name like CONCAT('%' , #{name} , '%')</when>
+					<when test="commonSearch != null and commonSearch !=''">and (name like CONCAT('%' , #{commonSearch} , '%')  or userName like  CONCAT('%' , #{commonSearch} , '%') )</when>
+					<otherwise></otherwise>
+				</choose>
+			</where>
+		order by userId desc limit ${offset},${pageSize}
+
+	</select>
+
+	<select id="getAllList" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select <include refid="Base_Column_List" /> from tUser
+		<where>
+			<choose>
+				<when test="parentId != null"> parentId = #{parentId}</when>
+				<otherwise>
+					<if test="userIds != null and userIds != ''">userId in (${userIds})</if>
+				</otherwise>
+			</choose>
+			<if test="available != null">and available = #{available}</if>
+			<if test="userType != null">and userType = #{userType}</if>
+			<if test="userName != null and userName !=''">and userName like  CONCAT('%' , #{userName} , '%') </if>
+			<if test="name != null and name !=''">and name like  CONCAT('%' , #{name} , '%') </if>
+			<if test="commonSearch != null and commonSearch !=''">and (name like  CONCAT('%' , #{commonSearch} , '%')  or userName like  CONCAT('%' , #{commonSearch} , '%'))</if>
+		</where>
+	</select>
+
+	<select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+		select count(1)	from tUser
+		<where>
+			<choose>
+				<when test="admin"> </when>
+				<when test="parentId != null"> parentId = #{parentId}</when>
+				<when test="parentLink != null"> index_parent_link like CONCAT(#{parentLink},'%') and userId != #{userId}</when>
+				<otherwise></otherwise>
+			</choose>
+			<if test="available != null">and available = #{available}</if>
+			<if test="userType != null">and userType = #{userType}</if>
+			<choose>
+				<when  test="userName != null and userName !=''">and userName like CONCAT('%' , #{userName} , '%')  </when>
+				<when test="name != null and name !=''">>and name like CONCAT('%' , #{name} , '%') </when>
+				<when test="commonSearch != null and commonSearch !=''">and (name like  CONCAT('%' , #{commonSearch} , '%')  or userName like CONCAT('%' , #{commonSearch} , '%'))</when>
+				<otherwise></otherwise>
+			</choose>
+		</where>
+	</select>
+
+    <select id="getBusinessIdsByparentId" resultType="java.lang.Long" parameterType="Long">
+		select userId from tUser where parentId = #{userId} and (userType = 0 or userType = 1)
+	</select>
+	<!--查询直属下级用户的编号-->
+	<select id="getUserIdsByParentId" resultType="java.lang.Long" parameterType="Long">
+			select userId from tUser where parentId = #{userId}
+	</select>
+
+
+	<!--获取用户编号及名称-->
+	<select id="getNameAndUserId" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+			select userId, name,userName from tUser where userId in (${userIds})
+	</select>
+
+	<select id="getExportList" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="map">
+		select  <include refid="Base_Column_List"/>	from tUser
+		<where>
+			<choose>
+				<when test="admin"> </when>
+				<when test="parentId != null"> parentId = #{parentId}</when>
+				<when test="parentLink != null"> index_parent_link like CONCAT(#{parentLink},'%') and userId != #{userId}</when>
+				<otherwise></otherwise>
+			</choose>
+			<if test="available != null">and available = #{available}</if>
+			<if test="userType != null">and userType = #{userType}</if>
+			<choose>
+				<when  test="userName != null and userName !=''">and userName like  CONCAT('%',#{userName},'%')  </when>
+				<when test="name != null and name !=''">>and name like  CONCAT('%' , #{name} , '%') </when>
+				<when test="commonSearch != null and commonSearch !=''">and (name like  CONCAT('%' , #{commonSearch} , '%')   or userName like  CONCAT('%' , #{commonSearch} , '%')  )</when>
+				<otherwise></otherwise>
+			</choose>
+		</where>
+	</select>
+	<!--业务报表，获取账号下所有设备的基本信息-->
+    <select id="gettAllCarInfoByUser" resultType="com.swd.ljdw.user.entity.pojo.business.CarUserBusiness" parameterType="String">
+		<!--with
+		t1 as(
+			 select userId, parentId from tUser
+		),
+		t2 as(
+			select * from t1 where userId= #{userId}
+			union all
+			select t1.* from t2 inner join t1
+			on t2.userId=t1.parentId
+		)-->
+		select ur.userName, ur.name, car.machineName, mt.machineTypeName, car.imei, car.simNO,car.serviceTime, car.platformTime,
+		  case when car.activeTime is null then '未激活' else date_format(car.activeTime,'%Y-%m-%d %H:%i:%s') end as 'activeTime'
+		from tCar car
+		left join tMachineType mt on mt.machineTypeId = car.machineType
+		left join tUser ur on ur.userId = car.userId
+		where car.userId in (
+			select userId from tUser where index_parent_link like CONCAT(#{parentLink},'%')
+		)
+		order by car.userId
+	</select>
+
+	<!-- 全量修改父级链路 -->
+	<update id="updateParentLinkByFull" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser set parentLink=#{parentLink} where userId=#{userId}
+	</update>
+
+	<!-- 修改新父级链路 -->
+	<update id="updateNewIndexParentLink" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser set index_parent_link = #{indexParentLink} where userId = #{userId}
+	</update>
+
+	<!--批量替换式更新： 子集更换上级-->
+<!--	<update id="updateParentLinkByReplace" parameterType="map">-->
+<!--		update tUser set parentLink= LOCATE(#{newParentLink}, parentLink) where LOCATE(#{oldParentLink}, parentLink) > 0-->
+<!--	</update>-->
+
+    <select id="getAll" resultType="com.swd.ljdw.user.entity.pojo.User">
+		select userId, parentId, userType, parentLink from tUser
+	</select>
+
+	<select id="getByParentLink" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="String">
+		select userId, parentId, userType, parentLink from tUser where index_parent_link like CONCAT(#{signUserId},'%')
+	</select>
+
+	<select id="getSubByParentLink" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="String">
+		select userId, parentId, userType, parentLink, name, userName from tUser where index_parent_link like CONCAT(#{signUserId},'%')
+	</select>
+
+	<select id="getByIndexParentLink" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="String">
+		select userId, parentId, userType, index_parent_link as indexParentLink from tUser where index_parent_link like CONCAT(#{signUserId},'%')
+	</select>
+
+    <select id="getParentByCarId" resultType="com.swd.ljdw.user.entity.pojo.User">
+		select u.* from tUser u
+		left join tCar car on u.userId = car.userId
+		where car.carId = #{carId}
+	</select>
+	<select id="getByEmail" resultType="com.swd.ljdw.user.entity.pojo.User" parameterType="String">
+		select  userId, parentId from tUser where email = #{email} limit 0,1
+	</select>
+	<select id="getAllCountInMonth" resultType="java.lang.Integer">
+		select count(1) from tUser where joinTime>=#{firstDay}
+	</select>
+
+	<select id="getChildInMonth" resultType="java.lang.Integer">
+		select count(1) from tUser where index_parent_link like CONCAT(#{parentLink},'%')  and joinTime>=#{firstDay}
+	</select>
+
+	<select id="getIndexParentLinkStr" resultType="java.lang.String">
+		select index_parent_link from tuser where userId = #{userId}
+	</select>
+
+	<sql id="toClientUser_list">
+		u.userId,u.userType,u.userName,u.password,
+		date_format(u.joinTime,'%Y-%m-%d %H:%i:%s') as joinTime,
+        date_format(u.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,
+		u.name,u.linkMan,u.linkPhone,u.email,u.address,u.imageURL,u.remark,
+		u.available,u.timeZoneSecond
+	</sql>
+
+<!--	<select id="getCarServiceUsers" parameterType="Long" resultType="com.swd.ljdw.user.entity.pojo.appToClient.user.ToClientServiceUserVo">-->
+<!--		select <include refid="toClientUser_list"/>, c.imei from tUser u-->
+<!--		left join tCar c on u.userId = c.userId-->
+<!--		left join client_user_car_bound ucb on ucb.carId = c.carId-->
+<!--		<where>-->
+<!--		    ucb.isBound = 1-->
+<!--			<if test="userId != null">-->
+<!--				and ucb.userId = #{userId}-->
+<!--			</if>-->
+<!--		</where>-->
+<!--	</select>-->
+	<update id="updateUserType" parameterType="com.swd.ljdw.user.entity.pojo.User">
+		update tUser
+		 set userType = #{userType}
+		where userId =#{userId}
+	</update>
+
+	<select id="getSpliceNameByUserId" resultType="java.lang.String">
+		select CONCAT(name, '(', userName, ')') AS SpliceName FROM tUser WHERE userId = #{userId}
+	</select>
+
+	<select id="queryChildIdsByUserIds" resultType="java.lang.Long">
+		select u1.userId
+		from tuser u1
+		inner join tuser u2 on u1.index_parent_link like concat(u2.index_parent_link, '%')
+		<where>
+			<foreach collection="userIds" item="userId" separator="," open="u2.userId in (" close=")">
+				#{userId}
+			</foreach>
+		</where>
+	</select>
+
+	<!-- 获取最大的用户id -->
+	<select id="queryMaxUserId" resultType="java.lang.Long">
+		select max(userId) from tUser
+	</select>
+
+	<select id="getAdminAndBizUserIds" parameterType="map" resultType="Long">
+		select userId from tUser
+		<where>
+			userType = 0 or userType = 1
+			<if test="offset != null and pageSize != null">
+				order by userId
+				limit #{offset},${pageSize}
+			</if>
+		</where>
+	</select>
+
+	<select id="getByUserIdEnd" resultType="java.lang.Long">
+		select userId
+		from tUser
+		where userId like concat('%', #{userIdEnd})
+	</select>
+
+	<!--用户活跃度 数量  （包含下级，排除车辆用户）-->
+	<select id="findLivelyUserCountAll"   resultType="com.swd.ljdw.user.entity.dto.mid.UserCount">
+		select  userId, parentLink from  tUser  userId
+		where userId in
+		<foreach item="item" collection="userIds" open="(" separator="," close=")">
+			#{item}
+		</foreach>
+		and userType != 5
+	</select>
+
+	<select id="findUserCountAll"   resultType="com.swd.ljdw.user.entity.dto.mid.UserCount">
+		select
+			userId,parentLink,userType
+		from  tUser  where userType != 5
+	</select>
+
+
+</mapper>

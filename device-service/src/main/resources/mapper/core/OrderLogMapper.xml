@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.OrderLogDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		serNO,fkIdType,fkId,carId,imei,machineName,carNO,orderType,orderValue,sendType,response,state,remark,paramKeyValue,
+		date_format(sendTime,'%Y-%m-%d %H:%i:%s') as sendTime,
+		respTime,
+		attachmentBatchId,voiceType
+	</sql>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.device.entity.po.OrderLog">
+		insert into tOrderLog(serNO,fkIdType,fkId,carId,imei,machineName,carNO,orderType,orderValue,sendType,sendTime,state,paramKeyValue,voiceType)values
+		(#{orderLog.serNO},#{orderLog.fkIdType},#{orderLog.fkId},#{orderLog.carId},#{orderLog.imei},#{orderLog.machineName},#{orderLog.carNO},
+		#{orderLog.orderType},#{orderLog.orderValue},#{orderLog.sendType},#{orderLog.sendTime},#{orderLog.state},#{orderLog.paramKeyValue},#{orderLog.voiceType})
+	</insert>
+
+	<!-- 添加 -->
+	<insert id="insertIntoBehavior" parameterType="com.swd.ljdw.device.entity.dto.OrderLogDto">
+		insert into tOrderBehaviorLog(serNO,fkIdType,fkId,carId,imei,machineName,carNO,orderType,orderValue,sendType,sendTime,state,paramKeyValue,voiceType)values
+			(#{serNO},#{fkIdType},#{fkId},#{carId},#{imei},#{machineName},#{carNO},
+			 #{orderType},#{orderValue},#{sendType},#{sendTime},#{state},#{paramKeyValue},#{voiceType})
+	</insert>
+	<insert id="backup">
+		insert into torderlogcopy(
+			serNO,
+			userType,
+			userId,
+			carId,
+			imei,
+			machineName,
+			carNO,
+			orderType,
+			orderValue,
+			sendType,
+			response,
+			state,
+			sendTime,
+			respTime,
+			remark,
+			paramKeyValue,
+			deleteFlag,
+			attachmentBatchId,
+			voiceType
+		)
+		select serNO,
+			   userType,
+			   userId,
+			   carId,
+			   imei,
+			   machineName,
+			   carNO,
+			   orderType,
+			   orderValue,
+			   sendType,
+			   response,
+			   state,
+			   sendTime,
+			   respTime,
+			   remark,
+			   paramKeyValue,
+			   deleteFlag,
+			   attachmentBatchId,
+			   voiceType
+		from torderlog
+		where sendTime &lt; #{startTime}
+		  and sendTime >= #{endTime}
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="map">
+		update tOrderLog  set state=#{state},respTime=#{respTime}
+		<if test="response != null and response != ''">
+			,response=#{response}
+		</if>
+		where serNO=#{serNO}
+	</update>
+
+	<!-- 更新tOrderBehaviorLog表 -->
+	<update id="updateBehavior" parameterType="map">
+		update tOrderBehaviorLog  set state=#{state},response=#{response},respTime=#{respTime} where serNO=#{serNO}
+	</update>
+
+	<!--逻辑删除-->
+	<update id="updateDeleteFlag" parameterType="String">
+		update tOrderLog  set deleteFlag = 1 where serNO=#{serNO}
+	</update>
+	
+	<!-- 更新为离线指令 -->
+	<update id="updateToOffline" parameterType="map">
+		update tOrderLog  set sendType=1,state=#{state} where serNO=#{serNO}
+	</update>
+	
+	<!-- 更新状态 -->
+	<update id="updateState" parameterType="map">
+		update tOrderLog  set state=#{state} where serNO=#{serNO}
+	</update>
+
+	<delete id="clearCopy">
+		delete from torderlogcopy
+		where sendTime &lt; #{startTime}
+		limit #{batchSize}
+	</delete>
+	<delete id="delete">
+		delete from torderlog
+		where sendTime &lt; #{startTime}
+		  and sendTime >= #{endTime}
+	</delete>
+
+	<!-- 根据流水号查询 -->
+	<select id="getBySerNO" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto" parameterType="String">
+		select <include refid="Base_Column_List" /> from tOrderLog where serNO=#{serNO}
+	</select>
+
+	<!-- 根据流水号查询 -->
+	<select id="getBySerNOFromBehavior" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto" parameterType="String">
+		select <include refid="Base_Column_List" /> from tOrderBehaviorLog where serNO=#{serNO}
+	</select>
+
+	<!-- 根据指令类型获取最新一条 -->
+	<select id="getTop1ByType" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto" parameterType="map">
+		select <include refid="Base_Column_List" /> from tOrderLog where fkIdType=#{fkIdType} and fkId=#{fkId} and deleteFlag = 0 and orderType in(${orderTypes}) order by sendTime desc limit 1
+	</select>
+
+	<!-- 根据流水号批量查询 -->
+	<select id="getBySerNOBatch" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto" parameterType="map">
+		select <include refid="Base_Column_List" /> from tOrderLog where deleteFlag = 0 and serNO in(${serNOs})
+	</select>
+
+	<!-- 根据车辆id查询分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryByCarIdPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tOrderLog  where carId=#{carId} and deleteFlag = 0
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="queryByCarIdPage" parameterType="map" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto">
+		select <include refid="Base_Column_List" /> from tOrderLog where carId=#{carId} and deleteFlag = 0
+		order by sendTime desc
+		limit #{rowIndex},${rowCount}
+	</select>
+
+	<!-- 根据用户查询分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryByUserPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tOrderLog where fkIdType=#{fkIdType} and fkId=#{fkId} and deleteFlag = 0
+		<if test="orderTypes != null"><![CDATA[ and orderType in(${orderTypes}) ]]> </if>
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="queryByUserPage" parameterType="map" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto">
+		select <include refid="Base_Column_List" /> from tOrderLog where userType=#{userType} and userId=#{userId}
+		and deleteFlag = 0
+		<if test="orderTypes != null"><![CDATA[ and orderType in(${orderTypes}) ]]> </if>
+		order by sendTime desc
+		limit #{rowIndex},${rowCount}
+	</select>
+
+	<!-- 根据IMEI查询分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tOrderLog  where userType=#{userType} and userId=#{userId} and deleteFlag = 0
+		and(imei like CONCAT('%',#{name},'%') or machineName like CONCAT('%',#{name},'%') or carNO like CONCAT('%',#{name},'%'))
+	</select>
+	
+	<!-- 根据车辆id 和 指令名称查询最新一条  and (orderValue like #{orderValue}+'%' or orderValue like #{orderValue}+'%' or orderValue like #{orderValue}+'%')  -->
+	<select id="getLastLog" parameterType="map" resultType="com.swd.ljdw.device.entity.po.OrderLog">
+	  select  <include refid="Base_Column_List"/> from tOrderLog where carId=#{carId}
+  	  <if test="orderValueList != null"> 
+		<foreach item="orderValue" index="index" collection="orderValueList" open=" and ( " separator=" or " close=" ) ">
+                      orderValue like CONCAT(#{orderValue},'%')
+        </foreach>
+      </if>
+	  and state = 3 and deleteFlag = 0 order by respTime desc limit 1
+	</select>
+
+	<select id="findClientVoiceLastLog" parameterType="map" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto">
+		select  <include refid="Base_Column_List"/> from tOrderLog where carId=#{carId}
+		and	orderValue like CONCAT(#{orderValue},'%')
+		and state = 3 and deleteFlag = 0 order by respTime desc limit 1
+	</select>
+
+
+	<!--2020-10-16 saiuna 添加 版本2.1 消息中心  : 多条件获取指令记录的数量-->
+    <select id="getListCount" resultType="Integer" parameterType="com.swd.ljdw.device.entity.dto.OrderLogReq">
+		select count(*) from tOrderLog
+		<where>
+			<choose>
+				<when test="params.carId != null">
+					and carId = #{params.carId}
+				</when>
+				<otherwise>
+					and fkIdType=#{fkIdType} and fkId=#{fkId}
+				</otherwise>
+			</choose>
+			<if test="params.orderTypeList != null">
+				and orderType in
+				<foreach collection="params.orderTypeList"  item="order" open="(" separator="," close=")"  >
+					#{order}
+				</foreach>
+			</if>
+			<if test="params.stateList != null">
+				and state in
+				<foreach collection="params.stateList"  item="state" open="(" separator="," close=")"  >
+					#{state}
+				</foreach>
+			</if>
+			<if test="params.sendType != null">
+				and sendType = #{params.sendType}
+			</if>
+			<if test="params.startDate != null and params.endDate != null">
+				and sendTime between #{params.startDate} and #{params.endDate}
+			</if>
+			and deleteFlag = 0
+			<if test="params.search != null and params.search != ''">
+				and ( imei like CONCAT('%',#{params.search},'%') or machineName like CONCAT('%',#{params.search},'%') or carNO like CONCAT('%',#{params.search},'%') )
+			</if>
+		</where>
+	</select>
+
+
+	<sql id="Base_Column_getList">
+	t1.serNO,t1.fkIdType,t1.fkId,t1.carId,t1.imei,t1.machineName,t1.carNO,t1.orderType,t1.orderValue,t1.sendType,t1.response,t1.state,t1.remark,t1.paramKeyValue,t1.attachmentBatchId,
+		date_format(t1.sendTime,'%Y-%m-%d %H:%i:%s') as sendTime,date_format(t1.respTime,'%Y-%m-%d %H:%i:%s') as respTime
+        ,t2.simNO,t2.carType
+	</sql>
+	<!--2020-10-16 saiuna 添加 版本2.1 消息中心  : 多条件获取指令记录-->
+	<select id="getList" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto" parameterType="com.swd.ljdw.device.entity.dto.OrderLogReq">
+		select 	<include refid="Base_Column_getList" />
+		from tOrderLog t1 left join tCar  t2 ON t1.imei = t2.imei
+		<where>
+			<choose>
+				<when test="params.carId != null">
+					and t1.carId = #{params.carId}
+				</when>
+				<otherwise>
+					and fkIdType=#{fkIdType} and fkId=#{fkId}
+				</otherwise>
+			</choose>
+			<if test="params.orderTypeList != null">
+				and t1.orderType in
+				<foreach collection="params.orderTypeList"  item="order" open="(" separator="," close=")"  >
+					#{order}
+				</foreach>
+			</if>
+			<if test="params.stateList != null">
+				and t1.state in
+				<foreach collection="params.stateList"  item="state" open="(" separator="," close=")"  >
+					#{state}
+				</foreach>
+			</if>
+			<if test="params.sendType != null">
+				and t1.sendType = #{params.sendType}
+			</if>
+			<if test="params.startDate != null and params.endDate != null">
+				and t1.sendTime between #{params.startDate} and #{params.endDate}
+			</if>
+			and t1.deleteFlag = 0
+			<!-- he haven't PK , so Don't asking me why I don't use subqueries -->
+			<if test="params.search != null and params.search != ''">
+				and ( t1.imei like CONCAT('%',#{params.search},'%') or t1.machineName like CONCAT('%',#{params.search},'%') or t1.carNO like CONCAT('%',#{params.search},'%') )
+			</if>
+		</where>
+		order by t1.sendTime desc
+		limit #{params.offset},${params.pageSize}
+	</select>
+
+	<!--2020-10-16 saiuna 添加 版本2.1 消息中心  : 多条件获取指令记录-->
+	<select id="countList" resultType="integer" parameterType="com.swd.ljdw.device.entity.dto.OrderLogReq">
+		select 	count(*)
+		from tOrderLog t1 left join tCar  t2 ON t1.imei = t2.imei
+		<where>
+			<choose>
+				<when test="params.carId != null">
+					and t1.carId = #{params.carId}
+				</when>
+				<otherwise>
+					and fkIdType=#{fkIdType} and fkId=#{fkId}
+				</otherwise>
+			</choose>
+			<if test="params.orderTypeList != null">
+				and t1.orderType in
+				<foreach collection="params.orderTypeList"  item="order" open="(" separator="," close=")"  >
+					#{order}
+				</foreach>
+			</if>
+			<if test="params.stateList != null">
+				and t1.state in
+				<foreach collection="params.stateList"  item="state" open="(" separator="," close=")"  >
+					#{state}
+				</foreach>
+			</if>
+			<if test="params.sendType != null">
+				and t1.sendType = #{params.sendType}
+			</if>
+			<if test="params.startDate != null and params.endDate != null">
+				and t1.sendTime between #{params.startDate} and #{params.endDate}
+			</if>
+			and t1.deleteFlag = 0
+			<!-- he haven't PK , so Don't asking me why I don't use subqueries -->
+			<if test="params.search != null and params.search != ''">
+				and ( t1.imei like CONCAT('%',#{params.search},'%') or t1.machineName like CONCAT('%',#{params.search},'%') or t1.carNO like CONCAT('%',#{params.search},'%') )
+			</if>
+		</where>
+		order by t1.sendTime desc
+	</select>
+
+	<select id="getVoiceLastLog" resultType="com.swd.ljdw.device.entity.po.OrderLog">
+		select  <include refid="Base_Column_List"/> from tOrderLog
+		<where>
+			carId = #{carId}
+			and orderType = 3
+			and state = #{state}
+		</where>
+		order by sendTime desc limit 1
+	</select>
+	<select id="getMinSendTimeByLimit" resultType="java.time.LocalDateTime">
+		select min(sendTime)
+		from (select sendTime
+			  from torderlog
+			  where sendTime &lt; #{startTime}
+			  order by sendTime desc
+			  limit #{batchSize}
+			 ) sendTimeTable
+	</select>
+
+	<select id="queryPage" resultType="com.swd.ljdw.device.entity.dto.OrderLogDto">
+		select <include refid="Base_Column_List" /> from tOrderLog
+		where fkIdType=#{fkIdType} and fkId=#{fkId}
+		  and deleteFlag = 0
+		  <if test="queryStr != null and queryStr.length() != 0">
+		  	and (imei like CONCAT('%',#{queryStr},'%') or machineName like CONCAT('%',#{queryStr},'%') or carNO like CONCAT('%',#{queryStr},'%'))
+		  </if>
+		order by sendTime desc
+	</select>
+    <select id="getOilCutLastLog" resultType="com.swd.ljdw.device.entity.po.OrderLog">
+		select  <include refid="Base_Column_List"/> from tOrderLog
+		<where>
+			carId = #{carId}
+			and orderType = #{orderType}
+			and state = #{state}
+		</where>
+		order by sendTime desc limit 1
+	</select>
+
+	<select id="getOilCutLogPage" resultType="com.swd.ljdw.device.entity.po.OrderLog">
+		select  <include refid="Base_Column_List"/> from tOrderLog
+		<where>
+			carId = #{param.carId}
+			and orderType = #{param.orderType}
+		</where>
+		order by sendTime desc
+	</select>
+
+	<!-- 更新附件 -->
+	<update id="updateAttachmentBatchId" parameterType="map">
+		update tOrderLog set attachmentBatchId=#{attachmentBatchId},respTime=#{respTime}
+		<if test="state != null and state !=''">
+			,state=#{state}
+		</if>
+		where serNO=#{serNO}
+	</update>
+
+</mapper>

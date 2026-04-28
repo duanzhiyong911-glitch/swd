@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.DeviceDao">
+
+    <sql id="Base_Column_List">
+        id
+        , userId, machineType, machineName, sceneType, imei, simNo, imsi, iccid, activeTime, serviceTime, platformTime, remark, serviceState, createTime, updateTime
+    </sql>
+    <select id="selectByDeviceIds" resultType="com.swd.ljdw.device.entity.pojo.Device">
+        select
+        <include refid="Base_Column_List"/>
+        from device where id in
+        <foreach collection="deviceIds" item="deviceId" open="(" close=")" separator=",">
+            #{deviceId}
+        </foreach>
+        and deleted = 0;
+    </select>
+
+    <select id="getImeiByDeviceId" resultType="String">
+        SELECT imei
+        FROM device
+        WHERE id = #{deviceId} and deleted = 0;
+    </select>
+
+    <select id="selectByDeviceId" resultType="com.swd.ljdw.device.entity.pojo.Device">
+        select
+        <include refid="Base_Column_List"/>
+        from device where id = #{deviceId} and deleted = 0;
+    </select>
+
+    <select id="selectPhoneByUserId" resultType="com.swd.ljdw.device.entity.pojo.Device">
+        select id, imei from device where userId = #{userId} and sceneType = 1 and deleted = 0;
+    </select>
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.ImageDao">
+
+	<!-- 更新后去掉imageContent，图片内容在minio中获取 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.Image">
+		insert into tImage(imageId,imageType,createTime,url,ossType) values(#{imageId},#{imageType},#{createTime},#{url},#{ossType})
+	</insert>
+
+	<!-- 根据图片id查看 -->
+	<select id="getById" parameterType="String" resultType="com.swd.ljdw.user.entity.pojo.Image">
+		select imageId,imageType,createTime,url,ossType from tImage where imageId=#{imageId}
+	</select>
+
+	<!-- 根据图片id查看 -->
+	<select id="getUrlByImageId" parameterType="String" resultType="com.swd.ljdw.user.entity.pojo.Image">
+		select url,ossType from tImage where imageId=#{imageId}
+	</select>
+	
+	<!-- 删除 -->
+	<delete id="del" parameterType="String">
+		delete from tImage where imageId=#{imageId}
+	</delete>
+
+	<!-- 根据图片id查看 -->
+	<select id="getTop10Id" resultType="String">
+		select top 10 imageId from tImage where url is null
+	</select>
+
+	<update id="updateUrl" parameterType="String">
+		update tImage set url=#{url} where imageId=#{imageId}
+	</update>
+
+	<select id="selectUnionUserImage" resultType="String">
+		SELECT
+			url
+		FROM
+			tImage i
+				INNER JOIN tUserImage ui
+		WHERE
+			ui.id = #{id}
+		  AND ui.type = #{type}
+		  AND ui.imageId = i.imageId;
+	</select>
+
+	<select id="selectUnionUserImageLatest" resultType="String">
+		SELECT url
+		FROM tImage i
+				 INNER JOIN tUserImage ui
+		WHERE ui.imageId = i.imageId AND type = 9
+		ORDER BY i.createTime LIMIT #{number};
+	</select>
+
+</mapper>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.RoleMenuDao">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="baseColumnMap" type="com.swd.ljdw.user.entity.po.RoleMenu">
+        <id column="id" property="id" />
+        <result column="role_id" property="roleId" />
+        <result column="menu_id" property="menuId" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, role_id, menu_id
+    </sql>
+
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.swd.ljdw.user.entity.po.RoleMenu">
+        insert into t_role_menu (<include refid="Base_Column_List"/>)
+        values (#{id}, #{roleId}, #{menuId})
+    </insert>
+
+    <!-- 批量插入 -->
+    <insert id="insertBatch" parameterType="com.swd.ljdw.user.entity.po.RoleMenu">
+        insert into t_role_menu (<include refid="Base_Column_List"/>)
+        values
+        <foreach collection="roleMenuList" item="roleMenu" separator=",">
+            (#{roleMenu.id}, #{roleMenu.roleId}, #{roleMenu.menuId})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByRoleId" parameterType="java.lang.Long">
+        delete from t_role_menu where role_id = #{roleId}
+    </delete>
+
+    <select id="listAllRoleMenu" resultMap="baseColumnMap">
+        select <include refid="Base_Column_List"/> from t_role_menu
+    </select>
+
+</mapper>

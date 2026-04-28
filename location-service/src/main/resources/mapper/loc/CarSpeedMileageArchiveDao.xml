@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.location.mapper.pos.CarSpeedMileageArchiveDao">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.location.entity.po.CarSpeedMileageArchive">
+        <id column="id" property="id" />
+        <result column="type" property="type" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="imei" property="imei" />
+        <result column="carId" property="carId" />
+        <result column="mileage" property="mileage" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, type, start_time, end_time, imei, carId, mileage, create_time
+    </sql>
+
+</mapper>

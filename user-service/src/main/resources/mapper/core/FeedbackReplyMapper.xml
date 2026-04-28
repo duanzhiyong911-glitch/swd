@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.FeedbackReplyDao">
+
+  <sql id="Base_Column_List">
+    replyId, feedbackId, receiverUserId, receiverUserType,
+    content,  date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime, title, type, readFlag,
+    date_format(commitTime,'%Y-%m-%d %H:%i:%s') as commitTime
+  </sql>
+
+  <sql id="Base_Overview_Column_List">
+    replyId, feedbackId, date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime, title, type,readFlag,
+    date_format(commitTime,'%Y-%m-%d %H:%i:%s') as commitTime
+  </sql>
+
+  <select id="selectById" parameterType="java.lang.Integer" resultType="com.swd.ljdw.user.entity.pojo.FeedbackReply">
+    select  <include refid="Base_Column_List" /> from tFeedbackReply where replyId = #{replyId}
+  </select>
+
+  <select id="getList" resultType="com.swd.ljdw.user.entity.pojo.FeedbackReply" parameterType="map">
+    SELECT <include refid="Base_Column_List" /> FROM tFeedbackReply
+    WHERE receiverUserId = #{receiverUserId} AND receiverUserType = #{receiverUserType}
+    <if test="readFlag != null">
+      AND readFlag = #{readFlag}
+    </if>
+    <if test="title != null and title != ''">
+      and title like CONCAT('%' , #{title} , '%')
+    </if>
+    <if test="startTime != null  and startTime != ''"><![CDATA[ and createTime >= #{startTime} ]]> </if>
+    <if test="endTime != null and endTime != ''"><![CDATA[ and createTime <= #{endTime} ]]> </if>
+    ORDER BY createTime DESC
+    limit #{offset},${pageSize}
+  </select>
+
+    <select id="getListCount" resultType="java.lang.Integer">
+      SELECT COUNT(*) FROM tFeedbackReply WHERE receiverUserId = #{receiverUserId} AND receiverUserType = #{receiverUserType}
+      <if test="readFlag != null">
+        AND readFlag = #{readFlag}
+      </if>
+      <if test="title != null and title != ''">
+        and title like CONCAT('%' , #{title} , '%')
+      </if>
+      <if test="startTime != null  and startTime != ''"><![CDATA[ and createTime >= #{startTime} ]]> </if>
+      <if test="endTime != null and endTime != ''"><![CDATA[ and createTime <= #{endTime} ]]> </if>
+    </select>
+
+  <select id="getLastDataByUser" resultType="com.swd.ljdw.user.entity.pojo.FeedbackReply" parameterType="map">
+    SELECT <include refid="Base_Overview_Column_List" />  FROM tFeedbackReply WHERE replyId = (
+     SELECT MAX(replyId) FROM tFeedbackReply  WHERE receiverUserId = #{receiverUserId} AND receiverUserType = #{receiverUserType}
+    )
+  </select>
+
+  <delete id="deleteById" parameterType="java.lang.Integer">
+    delete from tFeedbackReply where replyId = #{replyId}
+  </delete>
+
+
+  <insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.FeedbackReply">
+    /* selectKey 会将新的id写入到实体主键字段中 */
+    <selectKey resultType="java.lang.Integer" keyProperty="replyId" order="AFTER">
+      select LAST_INSERT_ID()
+    </selectKey>
+    insert into tFeedbackReply (feedbackId, receiverUserId, receiverUserType, content, createTime, readFlag, title, type, commitTime)
+    values (#{feedbackId}, #{receiverUserId}, #{receiverUserType}, #{content}, #{createTime}, #{readFlag}, #{title}, #{type}, #{commitTime})
+
+  </insert>
+
+  <update id="update" parameterType="com.swd.ljdw.user.entity.pojo.FeedbackReply">
+    update tFeedbackReply
+    <set>
+      <if test="feedbackId != null">
+        feedbackId = #{feedbackId},
+      </if>
+      <if test="content != null">
+        content = #{content},
+      </if>
+      <if test="readFlag != null">
+        readFlag = #{readFlag},
+      </if>
+    </set>
+    where replyId = #{replyId}
+  </update>
+
+  <update id="updateBatchRead" parameterType="map">
+    update tFeedbackReply set readFlag = 1 where receiverUserId = #{receiverUserId} and receiverUserType = #{receiverUserType}  and replyId in
+    <foreach collection="replyIds"  item="replyId" open="(" separator="," close=")"  >
+      #{replyId}
+    </foreach>
+  </update>
+
+</mapper>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.GeoKeyFunctionsMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.user.entity.pojo.GeoKeyFunctions">
+            <id property="id" column="id" />
+            <result property="geoKeyId" column="geoKeyId" />
+            <result property="functionId" column="function_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,geoKeyId,function_id
+    </sql>
+
+    <delete id="deleteByGeoKeyId" parameterType ="Integer">
+        delete from tgeokey_functions where geoKeyId=#{geoKeyId}
+    </delete>
+
+    <select id="selectByGeoKeyId" parameterType ="Integer" resultType="com.swd.ljdw.user.entity.pojo.GeoKeyFunctions">
+        select <include refid="Base_Column_List" /> from tgeokey_functions where geoKeyId=#{geoKeyId}
+    </select>
+
+    <select id="selectByGeoKeyIds" parameterType ="Integer" resultType="com.swd.ljdw.user.entity.pojo.GeoKeyFunctions">
+        select <include refid="Base_Column_List" /> from tgeokey_functions
+        where geoKeyId in (
+        <foreach collection="geoKeyIds" item="item" separator=",">
+            #{item}
+        </foreach>
+        )
+    </select>
+
+    <select id="selectByGeoKeyIdAndFunctionId" parameterType ="Integer" resultType="com.swd.ljdw.user.entity.pojo.GeoKeyFunctions">
+        select <include refid="Base_Column_List" /> from tgeokey_functions where geoKeyId=#{geoKeyId} and function_id=#{functionId} limit 1
+    </select>
+</mapper>

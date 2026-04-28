@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.TestMediaMapper">
+
+    <select id="findMediaByPage" resultType="com.swd.ljdw.multimedia.entity.dto.TestMediaPageMultiTableResDto">
+        select mt.media_test_id, mt.media_test_name, mt.media_test_desc,
+        mt.create_time, mt.update_time
+        from t_media_test mt
+        where 1=1
+        <if test="params.mediaTestName!=null and params.mediaTestName!=''">
+            and mt.media_test_name like concat(#{params.mediaTestName}, '%')
+        </if>
+        order by mt.create_time desc
+    </select>
+
+
+</mapper>

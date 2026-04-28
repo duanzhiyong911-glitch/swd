@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.general.mapper.core.LanguageTransMapper">
+
+    <insert id="save" parameterType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        insert into  tLanguageTrans(en,cn,hk,ar,de,es,fa,fr,yn,it,pt,ru,vi,bn,code,type)
+        values (#{en},#{cn},#{hk},
+                #{ar},#{de},#{es},
+                #{fa},#{fr},#{yn},
+                #{it},#{pt},#{ru},
+                #{vi},#{bn},#{code},#{type})
+    </insert>
+    <insert id="addOrderTrans">
+        insert into tLanguageTrans(code, type,
+                                   cn, hk, ar,
+                                   de, es, fa,
+                                   fr, yn, it,
+                                   pt, ru, vi,
+                                   en, bn, he,
+                                   nl, tr, hindi,
+                                   geo)
+        values (
+                   #{code}, #{type},
+                   #{cn}, #{hk}, #{ar},
+                   #{de}, #{es}, #{fa},
+                   #{fr}, #{yn}, #{it},
+                   #{pt}, #{ru}, #{vi},
+                   #{en}, #{bn}, #{he},
+                   #{nl}, #{tr}, #{hindi},
+                   #{geo}
+               )
+    </insert>
+
+    <update id="update" parameterType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        update tLanguageTrans set en=#{en},cn=#{cn},hk=#{hk},ar=#{ar},de=#{de},
+                                  es=#{es},fa=#{fa},fr=#{fr},yn=#{yn},it=#{it},
+                                  pt=#{pt},ru=#{ru},vi=#{vi},bn=#{bn}
+        where code = #{code} and type = #{type}
+    </update>
+    <update id="updateOrderTrans">
+        update tLanguageTrans
+        <set>
+            <if test="en!=null and en!=''">en=#{en},</if>
+            <if test="cn!=null and cn!=''">cn=#{cn},</if>
+            <if test="hk!=null and hk!=''">hk=#{hk},</if>
+            <if test="ar!=null and ar!=''">ar=#{ar},</if>
+            <if test="de!=null and de!=''">de=#{de},</if>
+            <if test="es!=null and es!=''">es=#{es},</if>
+            <if test="fa!=null and fa!=''">fa=#{fa},</if>
+            <if test="fr!=null and fr!=''">fr=#{fr},</if>
+            <if test="yn!=null and yn!=''">yn=#{yn},</if>
+            <if test="it!=null and it!=''">it=#{it},</if>
+            <if test="pt!=null and pt!=''">pt=#{pt},</if>
+            <if test="ru!=null and ru!=''">ru=#{ru},</if>
+            <if test="vi!=null and vi!=''">vi=#{vi},</if>
+            <if test="bn!=null and bn!=''">bn=#{bn},</if>
+            <if test="he!=null and he!=''">he=#{he},</if>
+            <if test="nl!=null and nl!=''">nl=#{nl},</if>
+            <if test="tr!=null and tr!=''">tr=#{tr},</if>
+            <if test="hindi!=null and hindi!=''">hindi=#{hindi},</if>
+            <if test="geo!=null and geo!=''">geo=#{geo},</if>
+        </set>
+        where id = #{id} and type = #{type}
+    </update>
+
+    <delete id="delete">
+        delete from tLanguageTrans where code=#{code} and type = #{type}
+    </delete>
+    <delete id="deleteOrderTrans">
+        delete from tLanguageTrans where id=#{id} and type = '${@com.swd.ljdw.commons.constant.TranslationTypeEnum@COMMAND.getType()}'
+    </delete>
+
+    <select id="getAllByLang" resultType="com.swd.ljdw.general.entity.dto.mid.LangTransDto">
+        select code, type, ${lang} as trans
+        from tLanguageTrans
+        where ${lang} is not null
+    </select>
+
+    <select id="getByCodes" resultType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        select * from tLanguageTrans
+        <where>
+            code in 
+                 <foreach collection="codeList" item="code" open="(" close=")" separator=",">
+                     #{code}
+                 </foreach>
+        </where>
+    </select>
+
+    <select id="getOrderTransPage" resultType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        select id, code, type,
+            cn, hk, ar,
+            de, es, fa,
+            fr, yn, it,
+            pt, ru, vi,
+            en, bn, he,
+            nl, tr, hindi,
+            geo,mn,pl,ro,sq,lo,am,ja,ko,my,no,th
+        from tlanguagetrans
+        where type = '${@com.swd.ljdw.commons.constant.TranslationTypeEnum@COMMAND.getType()}'
+        <if test="param.transCode!=null and param.transCode!=''">
+            and code = #{param.transCode}
+        </if>
+        <if test="param.lang!=null and param.lang!='' and param.prefix!=null and param.prefix!=''">
+            and ${param.lang} like concat(#{param.prefix,jdbcType=VARCHAR},'%')
+        </if>
+    </select>
+    <select id="getMaxOrderTransCode" resultType="java.lang.Integer">
+        select max(code) from tlanguagetrans where type = '${@com.swd.ljdw.commons.constant.TranslationTypeEnum@COMMAND.getType()}'
+    </select>
+    <select id="getOrderTransCodeByCn" resultType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        select id, code, type,
+           cn, hk, ar,
+           de, es, fa,
+           fr, yn, it,
+           pt, ru, vi,
+           en, bn, he,
+           nl, tr, hindi,
+           geo,mn,pl,ro,sq,lo
+        from tlanguagetrans
+        where type = '${@com.swd.ljdw.commons.constant.TranslationTypeEnum@COMMAND.getType()}'
+          and cn like concat(#{cn,jdbcType=VARCHAR},'%')
+        order by char_length(cn)
+        limit 10
+    </select>
+
+    <select id="getAll" resultType="com.swd.ljdw.general.entity.po.LanguageTrans">
+        select * from tLanguageTrans
+    </select>
+    <select id="countByTrans" resultType="java.lang.Integer">
+        select count(*)
+        from tlanguagetrans
+        where type = #{type}
+        and (
+            1 != 1
+            <if test="cn!=null and cn!=''">or cn = #{cn}</if>
+            <if test="hk!=null and hk!=''">or hk = #{hk}</if>
+            <if test="ar!=null and ar!=''">or ar = #{ar}</if>
+            <if test="de!=null and de!=''">or de = #{de}</if>
+            <if test="es!=null and es!=''">or es = #{es}</if>
+            <if test="fa!=null and fa!=''">or fa = #{fa}</if>
+            <if test="fr!=null and fr!=''">or fr = #{fr}</if>
+            <if test="yn!=null and yn!=''">or yn = #{yn}</if>
+            <if test="it!=null and it!=''">or it = #{it}</if>
+            <if test="pt!=null and pt!=''">or pt = #{pt}</if>
+            <if test="ru!=null and ru!=''">or ru = #{ru}</if>
+            <if test="vi!=null and vi!=''">or vi = #{vi}</if>
+            <if test="en!=null and en!=''">or en = #{en}</if>
+            <if test="bn!=null and bn!=''">or bn = #{bn}</if>
+            <if test="he!=null and he!=''">or he = #{he}</if>
+            <if test="nl!=null and nl!=''">or nl = #{nl}</if>
+            <if test="tr!=null and tr!=''">or tr = #{tr}</if>
+            <if test="hindi!=null and hindi!=''">or hindi = #{hindi}</if>
+            <if test="geo!=null and geo!=''">or geo = #{geo}</if>
+        )
+    </select>
+
+</mapper>

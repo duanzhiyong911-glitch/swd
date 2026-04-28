@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.VoiceDownloadTaskDao">
+    <insert id="insert">
+        insert into voice_download_task(id,
+                                        carId,
+                                        taskName,
+                                        voiceStartTime,
+                                        voiceEndTime,
+                                        taskStatus,
+                                        createTime,
+                                        updateTime)
+        values (#{id},
+                #{carId},
+                #{taskName},
+                #{voiceStartTime},
+                #{voiceEndTime},
+                #{taskStatus},
+                #{createTime},
+                #{updateTime})
+    </insert>
+
+    <update id="update">
+        update voice_download_task
+        set taskStatus = #{taskStatus},
+            ossObjectName = #{ossObjectName}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteBefore">
+        delete from voice_download_task where updateTime &lt; #{before}
+    </delete>
+    <delete id="deleteById">
+        delete from voice_download_task where id = #{taskId}
+    </delete>
+    <select id="getList" resultType="com.swd.ljdw.multimedia.entity.po.VoiceDownloadTaskPo">
+        select id,
+            carId,
+            taskName,
+            DATE_FORMAT(voiceStartTime,'%Y-%m-%d %H:%i:%S') voiceStartTime,
+            DATE_FORMAT(voiceEndTime,'%Y-%m-%d %H:%i:%S') voiceEndTime,
+            taskStatus,
+            ossObjectName,
+            DATE_FORMAT(createTime,'%Y-%m-%d %H:%i:%S') createTime,
+            DATE_FORMAT(updateTime,'%Y-%m-%d %H:%i:%S') updateTime
+        from voice_download_task
+        where carId = #{carId}
+        <if test="taskId != null">
+            and id &lt; #{taskId}
+        </if>
+        order by createTime desc
+        limit 20
+    </select>
+    <select id="getById" resultType="com.swd.ljdw.multimedia.entity.po.VoiceDownloadTaskPo">
+        select id,
+               carId,
+               taskName,
+               DATE_FORMAT(voiceStartTime,'%Y-%m-%d %H:%i:%S') voiceStartTime,
+               DATE_FORMAT(voiceEndTime,'%Y-%m-%d %H:%i:%S') voiceEndTime,
+               taskStatus,
+               ossObjectName,
+               DATE_FORMAT(createTime,'%Y-%m-%d %H:%i:%S') createTime,
+               DATE_FORMAT(updateTime,'%Y-%m-%d %H:%i:%S') updateTime
+        from voice_download_task
+        where id = #{taskId}
+    </select>
+</mapper>

@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarImportDao">
+
+    <sql id="Base_Column_List">
+        importId, operateUserId, operateName, importCount, targetUserId, targetName,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime
+    </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.po.CarImport">
+        <selectKey resultType="java.lang.Long" keyProperty="importId" order="AFTER">
+            select LAST_INSERT_ID()
+        </selectKey>
+        insert into  tCarImport(operateEntId,
+                            operateEntName,
+                            operateEmployeeId,
+                            operateEmployeeName,
+                            targetEntId,
+                            targetEntName,
+                            funcPackType,
+                            funcPackId,
+                            funcPackName,
+                            packVersion,
+                            lifeTime,
+                            importCount,
+                            createTime)
+        values (
+            #{operateEntId},
+            #{operateEntName},
+            #{operateEmployeeId},
+            #{operateEmployeeName},
+            #{targetEntId},
+            #{targetEntName},
+            #{funcPackType},
+            #{funcPackId},
+            #{funcPackName},
+            #{packVersion},
+            #{lifetime},
+            #{importCount},
+            #{createTime}
+        )
+    </insert>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.device.entity.po.CarImport">
+        select <include refid="Base_Column_List" /> from tCarImport where importId = #{importId}
+    </select>
+
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.po.CarImport" parameterType="map">
+        select <include refid="Base_Column_List" /> from tCarImport
+        <where>
+            <choose>
+                <when test="userIds != null">
+                    operateUserId in (${userIds})
+                </when>
+                <otherwise>
+                    <if test="operateUserIds != null">
+                        and operateUserId in (${operateUserIds})
+                    </if>
+                    <if test="targetUserIds != null">
+                        and  targetUserId in (${targetUserIds})
+                    </if>
+                </otherwise>
+            </choose>
+            <if test="importId != null"> and importId = #{importId} </if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+        </where>
+        order by importId desc limit #{offset},${pageSize}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(1) from tCarImport
+        <where>
+            <choose>
+                <when test="userIds != null">
+                    operateUserId in (${userIds})
+                </when>
+                <otherwise>
+                    <if test="operateUserIds != null">
+                        and operateUserId in (${operateUserIds})
+                    </if>
+                    <if test="targetUserIds != null">
+                        and  targetUserId in (${targetUserIds})
+                    </if>
+                </otherwise>
+            </choose>
+            <if test="importId != null"> and importId = #{importId} </if>
+            <if test="startTime != null"><![CDATA[ and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[ and createTime <= #{endTime} ]]> </if>
+        </where>
+    </select>
+
+    <select id="getPage" resultType="com.swd.ljdw.device.entity.po.CarImport">
+        select importId,
+            operateEntId,
+            operateEntName,
+            operateEmployeeId,
+            operateEmployeeName,
+            targetEntId,
+            targetEntName,
+            funcPackType,
+            funcPackId,
+            funcPackName,
+            packVersion,
+            lifetime,
+            importCount,
+            createTime
+        from tCarImport
+        <where>
+            <if test="operateEntId != null">
+                <choose>
+                    <when test="subFlag == 0">
+                        and operateEntId = #{operateEntId}
+                    </when>
+                    <otherwise>
+                        and operateEntId in (
+                            select ent_id from t_enterprise_join where parent_link like concat(
+                                (select parent_link from t_enterprise_join where ent_id = #{operateEntId}), '%'
+                            )
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="targetEntId != null">
+                <choose>
+                    <when test="subFlag == 0">
+                        and targetEntId = #{targetEntId}
+                    </when>
+                    <otherwise>
+                        and targetEntId in (
+                            select ent_id from t_enterprise_join where parent_link like concat(
+                                (select parent_link from t_enterprise_join where ent_id = #{targetEntId}), '%'
+                            )
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+            <if test="packVersion != null">and packVersion = #{packVersion} </if>
+        </where>
+        order by importId desc
+    </select>
+
+    <select id="getImportCount" resultType="java.lang.Long">
+        select sum(importCount)
+        from tCarImport
+        <where>
+            <if test="operateEntId != null">
+                <choose>
+                    <when test="subFlag == 0">
+                        and operateEntId = #{operateEntId}
+                    </when>
+                    <otherwise>
+                        and operateEntId in (
+                            select ent_id from t_enterprise_join where parent_link like concat(
+                                (select parent_link from t_enterprise_join where ent_id = #{operateEntId}), '%'
+                            )
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="targetEntId != null">
+                <choose>
+                    <when test="subFlag == 0">
+                        and targetEntId = #{targetEntId}
+                    </when>
+                    <otherwise>
+                        and targetEntId in (
+                            select ent_id from t_enterprise_join where parent_link like concat(
+                                (select parent_link from t_enterprise_join where ent_id = #{targetEntId}), '%'
+                            )
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+        </where>
+    </select>
+
+    <select id="get" resultType="com.swd.ljdw.device.entity.po.CarImport">
+        select importId,
+               operateEntId,
+               operateEntName,
+               operateEmployeeId,
+               operateEmployeeName,
+               targetEntId,
+               targetEntName,
+               funcPackType,
+               funcPackId,
+               funcPackName,
+               importCount,
+               createTime
+        from tCarImport
+        where importId = #{importId}
+    </select>
+
+    <!--
+      <delete id="deleteById" parameterType="Long">
+           delete from tCarImport where importId = #{importId}
+     </delete>
+   -->
+    <delete id="removeByIds">
+        delete from tCarImport where importId in
+        <foreach item="importId" collection="array" open="(" separator="," close=")">
+          importId
+        </foreach>
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.po.CarImport">
+        update tCarImport
+        <set>
+           <if test="operateName != null">operateName = #{operateName},</if>
+           <if test="targetName != null">targetName = #{targetName}</if>
+        </set>
+        where importId = #{importId}
+    </update>
+
+</mapper>

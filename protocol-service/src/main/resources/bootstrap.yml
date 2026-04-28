@@ -1,0 +1,190 @@
+server:
+  shutdown: graceful
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  application:
+    name: protocol-service
+  profiles:
+    # dev: 开发环境， test: 测试环境， internal: 国内线， abroad：国外线
+    active: test
+  cloud:
+    nacos:
+      username: ${spring.cloud.nacos.username}
+      password: ${spring.cloud.nacos.password}
+      config:
+        server-addr: ${spring.cloud.nacos.server-addr}
+        file-extension: yaml
+        namespace: ${spring.profiles.active}
+        group: LBS_GROUP
+        refresh-enabled: true
+        enabled: true
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+      discovery:
+        server-addr: ${spring.cloud.nacos.server-addr}
+        group: LBS_GROUP
+        namespace: ${spring.profiles.active}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+  cache:
+    type: ehcache
+  main:
+    allow-bean-definition-overriding: true
+
+consumer:
+  lbs-location-only-first-allow-machine-ids: 65,66,75,105,106,20,76,100,45,48,74,59,60,102,103,1,26,68,99,110,112,115,116,117,118,120,121,123,124,125,126,127,128,132,137,149
+
+log:
+  dir: /logs/protocol
+
+# loki日志推送地址
+loki:
+  url: ${spring.loki.url}
+
+# sentry错误日志收集地址
+sentry:
+  dsn: ${spring.sentry.dsn}
+  environment: ${spring.profiles.active}
+  send-default-pii: true
+
+---
+spring:
+  profiles: dev
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+      username: nacos
+      password: nacos
+      sentinel-namespace: ce4cc0e3-5d6b-412d-8f2b-830e242b5806
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push
+  sentry:
+    dsn: ""
+
+---
+spring:
+  profiles: local
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push
+
+---
+spring:
+  profiles: local-abroad
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push
+
+
+---
+spring:
+  profiles: test
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+      username: nacos
+      password: nacos
+      sentinel-namespace: b0fed9e6-7fe4-41db-a9a0-9b44664e8acc
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push
+  sentry:
+    dsn: ""
+
+---
+spring:
+  profiles:  internal
+  cloud:
+    nacos:
+      server-addr: 172.17.222.156:38748,172.17.222.144:38848,172.17.222.123:38948
+      context-path: nacos
+      username: nacos-internal
+      password: IjYGF69E0jYEN-0M
+      sentinel-namespace: sentinel
+      config:
+        context-path: ${spring.cloud.nacos.context-path}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+  loki:
+    url: http://172.17.222.155:3100/loki/api/v1/push
+  sentry:
+    dsn: ""
+
+---
+spring:
+  profiles: pre-release
+  cloud:
+    nacos:
+      server-addr: 172.17.222.156:38748,172.17.222.144:38848,172.17.222.123:38948
+      context-path: nacos
+      username: nacos-pre-release
+      password: Ukrncuy72+8-08JKg
+      sentinel-namespace: sentinel-pre
+      config:
+        context-path: ${spring.cloud.nacos.context-path}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+  loki:
+    url: http://172.17.222.155:3100/loki/api/v1/push
+  sentry:
+    dsn: ""
+---
+spring:
+  profiles: abroad-pre-release
+  cloud:
+    nacos:
+      server-addr: 172.31.2.241:38848,172.31.2.237:38848,172.31.2.250:38848
+      context-path: nacos
+      username: abroad-pre-release
+      password: "*7njF]cJ#W*=4]!0"
+      sentinel-namespace: sentinel-pre
+      config:
+        context-path: ${spring.cloud.nacos.context-path}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+  loki:
+    url: http://172.31.2.229:3100/loki/api/v1/push
+  sentry:
+    dsn: ""
+---
+spring:
+  profiles: abroad
+  cloud:
+    nacos:
+      server-addr: 172.31.2.241:38848,172.31.2.237:38848,172.31.2.250:38848
+      context-path: nacos
+      username: abroad
+      password: jqKWp4W0)pG+]@k#
+      sentinel-namespace: sentinel
+      config:
+        context-path: ${spring.cloud.nacos.context-path}
+        username: ${spring.cloud.nacos.username}
+        password: ${spring.cloud.nacos.password}
+  loki:
+    url: http://172.31.2.229:3100/loki/api/v1/push
+  sentry:
+#    dsn: http://9ceac7f1d7d46db5cbaa5477f3c5eb0a@172.31.2.8:9000/5
+    dsn: ""
+
+
+---
+spring:
+  profiles: dev-abroad
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push
+
+---
+spring:
+  profiles: test-abroad
+  cloud:
+    nacos:
+      server-addr: 192.168.100.87:38948
+  loki:
+    url: http://192.168.100.87:3100/loki/api/v1/push

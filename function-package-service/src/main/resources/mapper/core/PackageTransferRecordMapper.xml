@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.PackageTransferRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="packageTransferRecordMap" type="com.swd.ljdw.function.pack.entity.pojo.Package.dto.PackageTransferRecordDTO">
+        <result column="id" property="id" />
+        <result column="old_car_id" property="oldCarId" />
+        <result column="old_imei" property="oldImei" />
+        <result column="new_car_id" property="newCarId" />
+        <result column="new_imei" property="newImei" />
+        <result column="operate_user" property="operateUser" />
+        <result column="operate_user_id" property="operateUserId" />
+        <result column="operate_account" property="operateAccount" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, old_car_id, old_imei, new_car_id, new_imei,operate_user_id, operate_user, operate_account, create_time, update_time, deleted
+    </sql>
+
+	<sql id="Base_Table">
+		client_package_transfer_record
+	</sql>
+
+    <sql id="Excel_List">
+        r.id, d.id detailId, r.old_imei, r.new_imei, d.func_name, d.valid_time, d.expire_time, d. allowance,
+            r.operate_user, r.operate_account, r.create_time
+    </sql>
+
+    <select id="selectRecordList" resultType="com.swd.ljdw.function.pack.entity.pojo.Package.dto.PackageTransferRecordExcelDTO">
+        SELECT <include refid="Excel_List"/>
+        FROM client_package_transfer_record r
+        left join client_package_transfer_detail d
+        on r.id = d.record_id
+        <where>
+            <if test="oldImei != null and oldImei != ''">
+                AND old_imei = #{oldImei}
+            </if>
+            <if test="newImei != null and newImei != ''">
+                AND new_imei = #{newImei}
+            </if>
+            <if test="operateAccount != null and operateAccount != ''">
+                AND operate_account = #{operateAccount}
+            </if>
+            <if test="startTime != null and startTime == null">
+                AND create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime == null and endTime != null">
+                AND create_time &lt;= #{endTime}
+            </if>
+            AND deleted = 0
+        </where>
+        ORDER BY r.create_time DESC,
+            d.func_id ASC,
+            d.expire_time DESC;
+    </select>
+
+    <!--
+    xml 中建议编写复杂的sql，以下为参考：
+    1、一对一查询（association）：
+    <resultMap id="courseLocationTree" type="com.southsmart.training.model.dto.web.LocationDTO">
+        <result column="courseId" property="id"/>
+        <result column="name" property="name"/>
+        <association property="children" select="com.southsmart.training.mapper.TaskInfoMapper.selectTaskLocationTree"
+                     column="{courseId=courseId,userId=userId}">
+        </association>
+    </resultMap>
+
+    <select id="selectCourseLocationTree" resultMap="courseLocationTree">
+        SELECT c.id as courseId, c.name, 'COURSE' as type, '${userId}' as userId
+        FROM course_info c
+        where c.status !='NEW' and c.operator_id = #{userId}
+        union all
+        SELECT null as courseId, '无课程任务' as name, 'COURSE' as type, '${userId}' as userId
+    </select>
+
+    2、一对多查询（collection）：
+    <resultMap id="courseTask" type="com.southsmart.training.model.dto.web.CourseTaskDTO">
+        <result column="courseid" property="id"/>
+        <result column="coursename" property="name"/>
+        <collection property="taskList" ofType="com.southsmart.training.model.dto.web.CourseTaskDTO">
+            <id column="taskid" property="id"/>
+            <result column="taskname" property="name"/>
+        </collection>
+    </resultMap>
+
+    <select id="selectCourseTask" resultMap="courseTask">
+        SELECT t.id                     as taskid,
+               t.name                   as taskname,
+               COALESCE(c.id, t.id)     as courseid,
+               COALESCE(c.name, t.name) as coursename
+        FROM rel_task_user ru
+                 inner join task_info t on ru.task_id = t.id
+                 inner join course_info c on t.course_id = c.id
+        where user_id = #{userId} and t.status != 'NEW'
+    </select>
+
+    3、列表循环：
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO
+			<include refid="Base_Table" />
+        VALUES
+        <foreach collection="list" item="obj" index="index" separator=",">
+            ( #{obj.id}, #{obj.oldCarId}, #{obj.oldImei}, #{obj.newCarId}, #{obj.newImei}, #{obj.operateUser}, #{obj.operateAccount}, #{obj.createTime}, #{obj.updateTime}, #{obj.deleted} )
+        </foreach>
+    </insert>
+
+
+    4、分页参考
+    <select id="findByPage" resultMap="packageTransferRecordMap" parameterType="com.swd.ljdw.web.profit.model.po.PackageTransferRecord">
+        select
+        <include refid="Base_Column_List" />
+        from
+        <include refid="Base_Table" />
+        <where>
+                     <if test="param.id != null and param.id != ''">AND id = #{param.id}</if>
+                    <if test="param.oldCarId != null and param.oldCarId != ''">AND old_car_id LIKE CONCAT('%',#{param.oldCarId},'%')</if>
+                    <if test="param.oldImei != null and param.oldImei != ''">AND old_imei LIKE CONCAT('%',#{param.oldImei},'%')</if>
+                    <if test="param.newCarId != null and param.newCarId != ''">AND new_car_id LIKE CONCAT('%',#{param.newCarId},'%')</if>
+                    <if test="param.newImei != null and param.newImei != ''">AND new_imei LIKE CONCAT('%',#{param.newImei},'%')</if>
+                    <if test="param.operateUser != null and param.operateUser != ''">AND operate_user LIKE CONCAT('%',#{param.operateUser},'%')</if>
+                    <if test="param.operateAccount != null and param.operateAccount != ''">AND operate_account LIKE CONCAT('%',#{param.operateAccount},'%')</if>
+                    <if test="param.createTime != null and param.createTime != ''">AND create_time LIKE CONCAT('%',#{param.createTime},'%')</if>
+                    <if test="param.updateTime != null and param.updateTime != ''">AND update_time LIKE CONCAT('%',#{param.updateTime},'%')</if>
+                    <if test="param.deleted != null and param.deleted != ''">AND deleted LIKE CONCAT('%',#{param.deleted},'%')</if>
+        </where>
+    </select>
+    -->
+
+</mapper>

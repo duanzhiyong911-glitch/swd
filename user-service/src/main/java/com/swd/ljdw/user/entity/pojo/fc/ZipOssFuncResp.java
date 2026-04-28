@@ -1,0 +1,12 @@
+package com.swd.ljdw.user.entity.pojo.fc;
+
+import lombok.Data;
+
+/**
+ * @author LSY
+ * @since 2023/6/29
+ */
+@Data
+public class ZipOssFuncResp {
+    private String objectName;
+}

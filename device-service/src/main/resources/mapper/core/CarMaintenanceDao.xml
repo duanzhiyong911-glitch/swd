@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarMaintenanceDao">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.swd.ljdw.device.entity.pojo.CarMaintenance" id="CarMaintenanceMap">
+        <result property="carId" column="carId"/>
+        <result property="state" column="state"/>
+        <result property="nextTime"  javaType="java.util.Date" jdbcType="TIMESTAMP" column="nextTime"/>
+        <result property="mileages" column="mileages"/>
+        <result property="nextMileage" column="nextMileage"/>
+        <result property="notice" column="notice"/>
+        <result property="fkId" column="fkId"/>
+        <result property="fkIdType" column="fkIdType"/>
+        <result property="maintenanceId" column="maintenanceId"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">carId, machineName, preMileage, nextMileage, disable, notice, invalid,
+        date_format(nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+        date_format(preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, state, remark, imei,maintenanceId
+    </sql>
+
+    <sql id="Base_Column_List_OutSide">carId, machineName, preMileage, nextMileage,
+        date_format(nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+        date_format(preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, disable, notice, mileages, invalid,state,remark, userId, userType,imei,maintenanceId
+    </sql>
+
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        insert into  tCarMaintenance(carId, machineName, preMileage, nextMileage, preTime, nextTime, createTime,
+                                     updateTime, notice, disable,state, remark, fkId, fkIdType, imei,type,pushEndUser)
+        values (#{carId}, #{machineName}, #{preMileage}, #{nextMileage}, #{preTime}, #{nextTime},
+                #{createTime}, #{updateTime}, #{notice}, #{disable},#{state}, #{remark}, #{fkId}, #{fkIdType}, #{imei},#{type},#{pushEndUser})
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        select cm.carId, cm.machineName, cm.preMileage, cm.nextMileage, cm.disable, cm.notice, cm.invalid,
+               date_format(cm.nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+               date_format(cm.preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+               date_format(cm.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+               date_format(cm.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, cm.state, cm.remark, cm.imei,cm.maintenanceId,
+               cm.type, cm.fkId, cm.fkIdType
+        from tCarMaintenance cm
+        left join tCar tc on  tc.carId = cm.carId
+        where maintenanceId = #{maintenanceId}
+    </select>
+
+<!--    <select id="getByCarId" parameterType="java.lang.Long" resultType="CarMaintenance">-->
+<!--        select <include refid="Base_Column_List" /> from tCarMaintenance where carId = #{carId}-->
+<!--    </select>-->
+
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+        select cm.carId,cm.machineName, cm.preMileage, cm.nextMileage,
+        date_format(cm.nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+        date_format(cm.preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+        date_format(cm.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(cm.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,
+        cm.disable, cm.notice, cm.invalid, cm.state, cm.remark,cm.fkId, cm.fkIdType, cm.imei, cm.maintenanceId,cm.imei, -- tu.name,
+        cm.type,cm.pushEndUser
+        from tCarMaintenance cm
+        left join tCar tc on  tc.carId = cm.carId
+--         left join tUser tu on  tu.userId = tc.userId
+        <where>
+            cm.fkId = #{fkId} and cm.fkIdType = #{fkIdType}
+            <if test="machineName != null and machineName != ''">and (cm.machineName like CONCAT('%' , #{machineName} , '%') or cm.imei like CONCAT('%' , #{machineName} , '%'))</if>
+            <if test="disable != null">and cm.disable = #{disable}</if>
+            <if test="notice != null">and cm.notice = #{notice}</if>
+            <if test="invalid != null">and cm.invalid = #{invalid}</if>
+            <if test="startTime != null and startTime != ''"><![CDATA[and cm.createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[and cm.createTime <= #{endTime} ]]> </if>
+            <if test="state != null">and state != #{state}</if>
+            <if test="type != null">and cm.type = #{type} </if>
+            <if test="carId != null">and cm.carId = #{carId} </if>
+        </where>
+        order by cm.createTime desc
+        limit #{offset},${pageSize}
+    </select>
+
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tCarMaintenance
+        <where>
+            <!--carId in (select carId from tCar where userId = #{userId})-->
+            fkId = #{fkId} and fkIdType = #{fkIdType}
+            <if test="machineName != null and machineName != ''">and (machineName like CONCAT('%' , #{machineName} , '%') or imei like CONCAT('%' , #{machineName} , '%'))</if>
+            <if test="disable != null">and disable = #{disable}</if>
+            <if test="notice != null">and notice = #{notice}</if>
+            <if test="invalid != null">and invalid = #{invalid}</if>
+            <if test="state != null">and state != #{state}</if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+        </where>
+    </select>
+    <select id="getExportList" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+        select cm.carId, cm.machineName, cm.nextMileage, cm.createTime, cm.updateTime,cm.disable, cm.notice,
+               <!--, pos.mileages-->
+                date_format(cm.nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+                date_format(cm.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+                date_format(cm.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,cm.invalid, cm.remark, cm.imei
+        from tCarMaintenance cm
+        <!--left join tPositionTotalArchive pos on pos.carId = cm.carId-->
+        <where>
+            cm.fkId = #{fkId} and cm.fkIdType = #{fkIdType}
+            <if test="machineName != null and machineName != ''">and cm.machineName like CONCAT('%' , #{machineName} , '%')</if>
+            <if test="disable != null">and cm.disable = #{disable}</if>
+            <if test="notice != null">and cm.notice = #{notice}</if>
+            <if test="invalid != null">and cm.invalid = #{invalid}</if>
+            <if test="startTime != null"><![CDATA[and cm.createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and cm.createTime <= #{endTime} ]]> </if>
+        </where>
+    </select>
+
+    <select id="getByCarId" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+        select  cm.carId,cm.machineName, cm.preMileage, cm.nextMileage,
+                date_format(cm.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+                date_format(cm.preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+                date_format(cm.nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+                date_format(cm.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,
+                cm.disable, cm.notice, cm.invalid, cm.state, pos.mileages, cm.remark,cm.userId, cm.userType, cm.imei, cm.maintenanceId, tu.name,cm.type
+        from tCarMaintenance cm
+                 left join tPositionTotalArchive pos on pos.carId = cm.carId
+                 left join tCar tc on  tc.carId = pos.carId
+                 left join tUser tu on  tu.userId = tc.userId
+        where   cm.userId = #{userId} and cm.userType = #{userType} and cm.carId = #{carId}
+        order by pos.createTime desc limit 1
+    </select>
+
+    <select id="getCurMillByCarId" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+--             select  tc.carId,tc.machineName,  tu.userId, tu.userType, tc.imei,pos.mileages, tu.name
+--             from tPositionTotalArchive pos
+--             left join tCar tc on  tc.carId = pos.carId
+--             left join tUser tu on  tu.userId = tc.userId
+--             where tc.carId = #{carId}
+--             order by pos.createTime desc limit 1
+    </select>
+
+
+    <select id="getTopByCarId" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+            select cm.carId,cm.machineName, cm.preMileage, cm.nextMileage, cm.createTime, cm.preTime, cm.nextTime, cm.updateTime,
+                     cm.disable, cm.notice, cm.invalid, cm.state
+                   , cm.remark,cm.fkId, cm.fkIdType, cm.imei, cm.maintenanceId
+            from tCarMaintenance cm
+            where cm.carId = #{carId}
+            order by updateTime desc  limit 1
+    </select>
+    <select id="getTopByCarIdAndUserId" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+          select <include refid="Base_Column_List" /> from tCarMaintenance where carId = #{carId} and userId = #{userId} limit 1
+    </select>
+
+    <!--
+      <delete id="deleteById" parameterType="Long">
+           delete from tCarMaintenance where carId = #{carId}
+     </delete>
+   -->
+    <delete id="removeByIds">
+        delete from tCarMaintenance where maintenanceId = #{maintenanceId}
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        update tCarMaintenance
+        <set>
+            <if test="machineName != null">machineName = #{machineName},</if>
+            <if test="nextMileage != ''">nextMileage = #{nextMileage},</if>
+            <if test="nextTime != ''">nextTime = #{nextTime},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="notice != null">notice = #{notice},</if>
+            <if test="disable != null">`disable` = #{disable},</if>
+            <if test="invalid != null">invalid = #{invalid},</if>
+            <if test="state != null">state = #{state},</if>
+            <if test="type != null">type = #{type},</if>
+            <if test="pushEndUser != null">pushEndUser = #{pushEndUser},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </set>
+        where maintenanceId = #{maintenanceId}
+    </update>
+
+    <update id="banBatch" parameterType="map">
+        update tCarMaintenance set disable = #{disable}  where fkId = #{userId} and fkType = #{userType} and maintenanceId in (${maintenanceIds})
+    </update>
+    <update id="updateForJob">
+        update tCarMaintenance
+        <set>
+            <if test="preMileage != null">preMileage = #{preMileage},</if>
+            <if test="preTime != null">preTime = #{preTime},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="invalid != null">invalid = #{invalid},</if>
+            <if test="state != null">state = #{state},</if>
+        </set>
+        where maintenanceId = #{maintenanceId}
+    </update>
+
+    <select id="getEffectiveMaintenance" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance" parameterType="map">
+        select  cm.carId, cm.machineName, cm.nextMileage, cm.nextTime, cm.notice
+             , cm.state, cm.remark, cm.fkId, cm.fkIdType, cm.maintenanceId
+        from tCarMaintenance cm
+        where cm.invalid = 0 and cm.disable = 0
+        order by cm.carId desc
+        limit #{offset},${pageSize}
+    </select>
+
+    <select id="listByPageForEnt" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        select  tcarmaintenance.maintenanceId,
+                tcarmaintenance.carId,
+                tcarmaintenance.imei,
+                tcarmaintenance.machineName,
+                tcarmaintenance.preMileage,
+                tcarmaintenance.nextMileage,
+                tcarmaintenance.preTime,
+                tcarmaintenance.nextTime,
+                tcarmaintenance.createTime,
+                tcarmaintenance.updateTime,
+                tcarmaintenance.disable,
+                tcarmaintenance.notice,
+                tcarmaintenance.invalid,
+                tcarmaintenance.state,
+                tcarmaintenance.type,
+                tcarmaintenance.remark,
+                tcarmaintenance.pushEndUser,
+                tcarmaintenance.fkId,
+                tcarmaintenance.fkIdType
+        from tcarmaintenance
+            join tcar on tcar.carId = tcarmaintenance.carId
+            join t_enterprise_join e on tcar.ent_id = e.ent_id
+        <where>
+            <choose>
+                <when test="fkIdList.size > 100">
+                    and e.parent_link like concat(#{param.parentLink}, '%')
+                </when>
+                <otherwise>
+                    and tcar.ent_id in (
+                        <foreach collection="fkIdList" item="fkId" separator=",">
+                            #{fkId}
+                        </foreach>
+                    )
+                </otherwise>
+            </choose>
+            <if test="param.machineQueryStr != null">
+                and (tcar.machineName like concat('%', #{param.machineQueryStr}, '%') or tcar.imei like concat('%', #{param.machineQueryStr}, '%'))
+            </if>
+            <if test="param.carId != null">
+                and tcarmaintenance.carId = #{param.carId}
+            </if>
+            <if test="param.type != null">
+                and tcarmaintenance.type = #{param.type}
+            </if>
+            <if test="param.status != null">
+                <choose>
+                    <when test="param.status == 0">and tcarmaintenance.`disable` = 0 and tcarmaintenance.state = ''</when>
+                    <when test="param.status == 1">and tcarmaintenance.`disable` = 1 and tcarmaintenance.state = ''</when>
+                    <when test="param.status == 2">and tcarmaintenance.`disable` = 0 and tcarmaintenance.state != ''</when>
+                    <when test="param.status == 3">and tcarmaintenance.`disable` = 1 and tcarmaintenance.state != ''</when>
+                </choose>
+            </if>
+        </where>
+        order by tcarmaintenance.createTime desc
+    </select>
+    <select id="listByPageForDevice" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        select  tcarmaintenance.maintenanceId,
+        tcarmaintenance.carId,
+        tcarmaintenance.imei,
+        tcarmaintenance.machineName,
+        tcarmaintenance.preMileage,
+        tcarmaintenance.nextMileage,
+        tcarmaintenance.preTime,
+        tcarmaintenance.nextTime,
+        tcarmaintenance.createTime,
+        tcarmaintenance.updateTime,
+        tcarmaintenance.disable,
+        tcarmaintenance.notice,
+        tcarmaintenance.invalid,
+        tcarmaintenance.state,
+        tcarmaintenance.type,
+        tcarmaintenance.remark,
+        tcarmaintenance.pushEndUser,
+        tcarmaintenance.fkId,
+        tcarmaintenance.fkIdType
+        from tcarmaintenance
+        join tcar on tcar.carId = tcarmaintenance.carId
+        <where>
+            tcar.carId in (
+            <foreach collection="carIds" item="carId" separator=",">
+                #{carId}
+            </foreach>
+            )
+            <if test="param.machineQueryStr != null">
+                and (tcar.machineName like concat('%', #{param.machineQueryStr}, '%') or tcar.imei like concat('%', #{param.machineQueryStr}, '%'))
+            </if>
+            <if test="param.carId != null">
+                and tcarmaintenance.carId = #{param.carId}
+            </if>
+            <if test="param.type != null">
+                and tcarmaintenance.type = #{param.type}
+            </if>
+            <if test="param.status != null">
+                <choose>
+                    <when test="param.status == 0">and tcarmaintenance.`disable` = 0 and tcarmaintenance.state = ''</when>
+                    <when test="param.status == 1">and tcarmaintenance.`disable` = 1 and tcarmaintenance.state = ''</when>
+                    <when test="param.status == 2">and tcarmaintenance.`disable` = 0 and tcarmaintenance.state != ''</when>
+                    <when test="param.status == 3">and tcarmaintenance.`disable` = 1 and tcarmaintenance.state != ''</when>
+                </choose>
+            </if>
+        </where>
+        order by tcarmaintenance.createTime desc
+    </select>
+</mapper>

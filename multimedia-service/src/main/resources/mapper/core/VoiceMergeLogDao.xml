@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.VoiceMergeLogDao">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.multimedia.entity.po.VoiceMergeLog">
+        <id column="id" property="id" />
+        <result column="session_id" property="sessionId" />
+        <result column="voice_start_time" property="voiceStartTime" />
+        <result column="file_name" property="fileName" />
+        <result column="createTime" property="createTime" />
+    </resultMap>
+
+</mapper>

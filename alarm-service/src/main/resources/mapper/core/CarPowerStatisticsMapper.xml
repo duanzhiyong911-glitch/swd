@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarPowerStatisticsMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, imei, chargingStatus, startPowerPercent, chargingStartTime, endPowerPercent,
+        chargingEndTime, accumulatePowerPercent, accumulateChargingTime, lon, lat, createTime, updateTime
+    </sql>
+
+    <insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.CarPowerStatistics">
+        insert into car_power_statistics (id, imei, chargingStatus, startPowerPercent, chargingStartTime, endPowerPercent,
+            chargingEndTime, lon, lat, createTime, updateTime)
+        values (#{id}, #{imei}, #{chargingStatus}, #{startPowerPercent}, #{chargingStartTime}, #{endPowerPercent},
+                #{chargingEndTime}, #{lon}, #{lat}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.swd.ljdw.alarm.entity.po.CarPowerStatistics">
+        update car_power_statistics
+        <set>
+            <if test="chargingStatus != null">
+                chargingStatus = #{chargingStatus},
+            </if>
+            <if test="endPowerPercent != null">
+                endPowerPercent = #{endPowerPercent},
+            </if>
+            <if test="chargingEndTime != null">
+                chargingEndTime = #{chargingEndTime},
+            </if>
+            <if test="lon != null">
+                lon = #{lon},
+            </if>
+            <if test="lat != null">
+                lat = #{lat},
+            </if>
+            <if test="accumulatePowerPercent != null">
+                accumulatePowerPercent = #{accumulatePowerPercent},
+            </if>
+            <if test="accumulateChargingTime != null">
+                accumulateChargingTime = #{accumulateChargingTime},
+            </if>
+            updateTime = #{updateTime}
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="updateExperienceAccountStatTime">
+        update car_power_statistics
+        set chargingStartTime = TIMESTAMPADD(SECOND, FLOOR(RAND() * 45 * 24 * 60 * 60), #{chargingStartTime}),
+            chargingEndTime =  TIMESTAMPADD(SECOND, FLOOR(RAND() * 1000) + 1000, chargingStartTime),
+            createTime = chargingStartTime,
+            updateTime = chargingEndTime
+        where imei like concat(#{imeiPrefix},'%')
+    </update>
+
+    <select id="getByImeiLimit" parameterType="String" resultType="com.swd.ljdw.alarm.entity.po.CarPowerStatistics">
+        select <include refid="Base_Column_List" />
+        from car_power_statistics
+        where imei = #{imei}
+        order by createTime desc limit 1
+    </select>
+
+    <select id="getList"  resultType="com.swd.ljdw.alarm.entity.po.CarPowerStatistics">
+        select <include refid="Base_Column_List" />
+        from car_power_statistics
+        <where>
+            <foreach collection="imeis" item="imei" open="imei in (" separator="," close=")">
+                #{imei}
+            </foreach>
+            <if test="startTime != null and startTime != ''"><![CDATA[ and chargingStartTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and chargingStartTime <= #{endTime} ]]> </if>
+            and startPowerPercent - endPowerPercent != 0
+        </where>
+        order by createTime desc
+    </select>
+
+    <select id="getByImei" resultType="com.swd.ljdw.alarm.entity.po.CarPowerStatistics">
+        select <include refid="Base_Column_List" />
+        from car_power_statistics
+        <where>
+            imei = #{imei}
+            <if test="startTime != null and startTime != ''"><![CDATA[ and chargingStartTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and chargingStartTime <= #{endTime} ]]> </if>
+            and startPowerPercent - endPowerPercent != 0
+        </where>
+        order by createTime desc
+    </select>
+
+</mapper>

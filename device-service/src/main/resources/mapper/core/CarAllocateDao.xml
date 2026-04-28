@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarAllocateDao">
+    <insert id="insert">
+        <selectKey resultType="java.lang.Long" keyProperty="allocateId" order="AFTER">
+            select LAST_INSERT_ID()
+        </selectKey>
+        insert into t_car_allocate(allocate_count,
+                                    operate_dept_id,
+                                    operate_dept_name,
+                                    operate_employee_id,
+                                    operate_employee_name,
+                                    target_dept_id,
+                                    target_dept_name,
+                                    create_time)
+        value (#{allocateCount},
+            #{operateDeptId},
+            #{operateDeptName},
+            #{operateEmployeeId},
+            #{operateEmployeeName},
+            #{targetDeptId},
+            #{targetDeptName},
+            #{createTime})
+    </insert>
+
+    <select id="getPage" resultType="com.swd.ljdw.device.entity.po.CarAllocate">
+        select allocate_id,
+               allocate_count,
+               operate_dept_id,
+               operate_dept_name,
+               operate_employee_id,
+               operate_employee_name,
+               target_dept_id,
+               target_dept_name,
+               create_time
+        from t_car_allocate
+        <where>
+            <if test="deptIdList != null and deptIdList.size() > 0">
+                and target_dept_id in (
+                    <foreach collection="deptIdList" item="deptId" separator=",">
+                        #{deptId}
+                    </foreach>
+                )
+            </if>
+            <if test="startTime != null"><![CDATA[and create_time >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and create_time <= #{endTime} ]]> </if>
+        </where>
+        order by allocate_id desc
+    </select>
+    <select id="get" resultType="com.swd.ljdw.device.entity.po.CarAllocate">
+        select allocate_id,
+               allocate_count,
+               operate_dept_id,
+               operate_dept_name,
+               operate_employee_id,
+               operate_employee_name,
+               target_dept_id,
+               target_dept_name,
+               create_time
+        from t_car_allocate
+        where allocate_id = #{allocateId}
+    </select>
+</mapper>

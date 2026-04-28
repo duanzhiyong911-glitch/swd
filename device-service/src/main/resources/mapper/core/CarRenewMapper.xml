@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarRenewDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		renewId, carId, machineName, targetUserId, opeartUserId, cardType, operatUserName,
+		date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime, fkIdType,
+		date_format(oldExpireTime,'%Y-%m-%d %H:%i:%s') as oldExpireTime,
+		date_format(newExpireTime,'%Y-%m-%d %H:%i:%s') as newExpireTime, readFlag,fkId
+	</sql>
+
+	<sql id="Base_ReNew_Msg_Column_List">
+		renewId, machineName, cardType, userType,
+		date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+		date_format(newExpireTime,'%Y-%m-%d %H:%i:%s') as newExpireTime, readFlag,receiver
+	</sql>
+
+	
+	<insert id="insert" parameterType="com.swd.ljdw.device.entity.po.CarRenew" >
+		<selectKey resultType="java.lang.Long" keyProperty="renewId" order="AFTER">
+			select LAST_INSERT_ID()
+		</selectKey>
+		INSERT INTO tCarRenew (carId, machineName, targetUserId, opeartUserId, cardType, operatUserName,
+			newExpireTime, oldExpireTime, createTime, readFlag,fkId,fkIdType, detailId)
+		VALUES (
+		   #{carId}, #{machineName}, #{targetUserId}, #{opeartUserId}, #{cardType}, #{operatUserName},
+		   #{newExpireTime}, #{oldExpireTime}, #{createTime}, #{readFlag}, #{fkId}, #{fkIdType},#{detailId}
+		)
+  	</insert>
+	<insert id="insertBatch" parameterType="java.util.List">
+
+		insert tCarRenew(carId, machineName, targetUserId, opeartUserId, cardType, operatUserName,
+		newExpireTime, oldExpireTime, createTime, readFlag,fkId,fkIdType, detailId)
+		values
+		<foreach collection="list" item="item" index="index" separator=",">
+		(#{item.carId}, #{item.machineName}, #{item.targetUserId}, #{item.opeartUserId}, #{item.cardType}, #{item.operatUserName},
+		#{item.newExpireTime}, #{item.oldExpireTime}, #{item.createTime}, #{item.readFlag}, #{item.fkId}, #{item.fkIdType},#{item.detailId})
+		</foreach>
+
+	</insert>
+
+
+	<!--获取自己设备的充值记录-->
+	<select id="getByUserIdCount" parameterType="map" resultType="Integer">
+		select count(*) from tCarRenew where fkId = #{userId} and fkIdType = #{userType}
+		<if test="cardType != null">
+			and cardType=#{cardType}
+		</if>
+	</select>
+
+
+	<!--获取自己设备的充值记录-->
+	<select id="getByUserId" parameterType="map" resultType="com.swd.ljdw.device.entity.po.CarRenew">
+		SELECT <include refid="Base_Column_List" /> FROM tCarRenew
+		WHERE fkId = #{userId} AND fkIdType = #{userType}
+		<if test="cardType != null">
+			AND cardType=#{cardType}
+		</if>
+		ORDER BY createTime DESC limit #{offset},${pageSize}
+
+	</select>
+
+	<!--获取未读的续费数量-->
+	<select id="getRenewUnReadCount" parameterType="map" resultType="Integer">
+		SELECT count(*) from tCarRenew WHERE fkId = #{fkId} AND fkIdType = #{fkIdType}
+		<if test="cardType != null">
+			AND cardType=#{cardType}
+		</if>
+		AND readFlag = 0
+	</select>
+
+
+	<select id="getTopOneUnRead" parameterType="map" resultType="com.swd.ljdw.device.entity.po.CarRenew">
+		SELECT <include refid="Base_Column_List" /> FROM tCarRenew WHERE renewId = (
+			SELECT  MAX(renewId) FROM tCarRenew WHERE readFlag = 0 AND receiver = #{userId} AND userType = #{userType}
+			<if test="cardType != null">
+				AND cardType=#{cardType}
+			</if>
+		)
+	</select>
+
+	<select id="getLastByMap" parameterType="map" resultType="com.swd.ljdw.device.entity.po.CarRenew">
+		SELECT <include refid="Base_Column_List" /> FROM tCarRenew WHERE renewId = (
+			SELECT  MAX(renewId) FROM tCarRenew WHERE fkId = #{fkId} AND fkIdType = #{fkIdType}
+			<if test="readFlag != null">
+				AND readFlag = #{readFlag}
+			</if>
+			<if test="cardType != null">
+				AND cardType=#{cardType}
+			</if>
+		)
+	</select>
+
+	<select id="getRenewCount" parameterType="map" resultType="Integer">
+		SELECT  count(*)  FROM tCarRenew WHERE fkId = #{fkId} AND fkIdType = #{fkIdType}
+	</select>
+
+	<select id="getRenewMsgByUuid" resultType="com.swd.ljdw.device.entity.po.CarRenew">
+		SELECT tr.renewId, tr.carId, tr.machineName, tr.targetUserId, tr.opeartUserId,tr.cardType, tr.operatUserName,
+		date_format(tr.createTime,'%Y-%m-%d %H:%i:%s') as createTime, tr.fkIdType,
+		date_format(tr.oldExpireTime,'%Y-%m-%d') as oldExpireTime,
+		date_format(tr.newExpireTime,'%Y-%m-%d') as newExpireTime, tr.readFlag,tr.fkId,tc.imei,
+		date_format(tc.platformTime,'%Y-%m-%d') as platformTime
+		FROM tCarRenew tr
+		left join tCar tc on tc.carId=tr.carId
+		WHERE tr.detailId = #{detailId}
+		ORDER BY tr.createTime DESC limit #{offset},${pageSize}
+
+	</select>
+
+    <select id="getRenewMsgCount" resultType="java.lang.Integer" parameterType="map">
+		select count(*) from tCarRenew where detailId = #{detailId}
+
+	</select>
+
+    <!--将该用户下的未读续费记录设置为已读  考虑单车用户-->
+	<update id="updateRenewRead" parameterType="map">
+		UPDATE tCarRenew SET readFlag = 1
+		<where>
+			fkId = #{userId}  AND fkIdType = #{userType} AND readFlag = 0
+		</where>
+	</update>
+
+</mapper>

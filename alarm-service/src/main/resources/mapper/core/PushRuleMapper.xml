@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.PushRuleMapper">
+
+    <sql id="Base_Column_List">pushRuleId, fkIdType, fkId, pushType, emailFlag, email, lang, createTime, updateTime</sql>
+
+    <sql id="Base_Column">pushRuleId, userId, userType, pushType</sql>
+
+    <!--批量添加-->
+    <insert id="addBatch" parameterType="java.util.List">
+        insert into tPushRule(userId, userType, pushType, emailFlag, email, lang, createTime, updateTime) values
+        <foreach collection="list" item="item" index="index" separator=",">
+            (#{item.userId}, #{item.userType}, #{item.pushType}, #{item.emailFlag}, #{item.email}, #{item.lang}, #{item.createTime}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.alarm.entity.po.PushRule">
+        select <include refid="Base_Column_List" /> from tPushRule where pushRuleId = #{pushRuleId}
+    </select>
+
+    <select id="getList" resultType="com.swd.ljdw.alarm.entity.po.PushRule" parameterType="map">
+        select <include refid="Base_Column_List" /> from tPushRule where userId = #{userId} and userType = #{userType}
+    </select>
+
+    <select id="getByPushTypes" resultType="com.swd.ljdw.alarm.entity.po.PushRule" parameterType="map">
+        select <include refid="Base_Column" /> from tPushRule where userId = #{userId} and userType = #{userType} and pushType in (
+            <foreach collection="pushTypes" item="pushType" separator="," nullable="true">
+                #{pushType}
+            </foreach>
+        )
+    </select>
+
+    <select id="getByPushType" resultType="com.swd.ljdw.alarm.entity.po.PushRule" parameterType="map">
+        select <include refid="Base_Column_List" /> from tPushRule where fkId = #{fkId} and fkIdType = #{fkIdType} and pushType = #{pushType}
+    </select>
+
+
+    <update id="update" parameterType="com.swd.ljdw.alarm.entity.po.PushRule">
+        update tPushRule
+        <set>
+           <if test="emailFlag != null">emailFlag = #{emailFlag},</if>
+           <if test="email != null">email = #{email},</if>
+           <if test="lang != null">lang = #{lang},</if>
+           <if test="updateTime != null">updateTime = #{updateTime},</if>
+        </set>
+        where pushRuleId = #{pushRuleId}
+    </update>
+
+    <update id="banEmailBatch" parameterType="map">
+        update tPushRule set emailFlag = #{emailFlag}, updateTime= #{updateTime}  where userId = #{userId} and userType = #{userType} and pushRuleId in (
+            <foreach collection="pushRuleIds" item="pushRuleId" separator="," nullable="true">
+                #{pushRuleId}
+            </foreach>
+        )
+    </update>
+
+    <update id="updateEmailBatch" parameterType="map">
+        update tPushRule
+        <set>
+            <if test="email != null and email != ''">
+                email = #{email},
+            </if>
+            <if test="lang != null and lang != ''">
+                lang = #{lang},
+            </if>
+            updateTime=#{updateTime}
+        </set>
+        where userId = #{userId} and userType = #{userType} and pushRuleId in (
+            <foreach collection="pushRuleIds" item="pushRuleId" separator="," nullable="true">
+                #{pushRuleId}
+            </foreach>
+        )
+    </update>
+</mapper>

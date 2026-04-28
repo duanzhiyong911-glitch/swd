@@ -1,0 +1,10 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.swd.ljdw.base.core.GlobalResponseBodyAdvice,\
+  com.swd.ljdw.base.core.threadPool.DefaultThreadPoolAutoConfiguration,\
+  com.swd.ljdw.base.core.config.RedissonConfig,\
+  com.swd.ljdw.base.core.config.RedisClusterConfig,\
+  com.swd.ljdw.base.core.config.RedisSentinelConfig,\
+  com.swd.ljdw.base.core.util.ApplicationContextUtils,\
+  com.swd.ljdw.base.core.config.GlobalExceptionHandler,\
+  com.swd.ljdw.base.core.service.PrometheusExtension,\
+  com.swd.ljdw.base.core.config.SentryTagInitializer

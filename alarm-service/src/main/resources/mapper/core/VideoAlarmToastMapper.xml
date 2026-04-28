@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.VideoAlarmToastMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.alarm.entity.po.VideoAlarmToast">
+            <id property="alarmId" column="alarm_id" />
+            <result property="entId" column="ent_id" />
+            <result property="carId" column="car_id" />
+            <result property="machineName" column="machine_name" />
+            <result property="machineType" column="machine_type" />
+            <result property="alarmType" column="alarm_type" />
+            <result property="alarmTime" column="alarm_time" />
+            <result property="isToast" column="is_toast" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        alarm_id,ent_id,car_id,machine_name,machine_type,alarm_type,alarm_time,is_toast
+    </sql>
+
+    <select id="getUnToastAlarms" resultType="com.swd.ljdw.alarm.entity.po.VideoAlarmToast">
+        select <include refid="Base_Column_List" />
+        from t_video_alarm_toast
+        where ent_id in
+        <foreach collection="req.entIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        <if test="req.carId != null">
+            and car_id = #{req.carId}
+        </if>
+        and alarm_time &gt;= #{req.startTime}
+        and alarm_time &lt;= #{req.endTime}
+        <if test="req.alarmTypes != null and req.alarmTypes.size() > 0">
+            and alarm_type in
+            <foreach collection="req.alarmTypes" item="item" open="(" close=")" separator=",">
+                #{item}
+            </foreach>
+        </if>
+        and is_toast = false
+    </select>
+
+    <update id="updateIsToast">
+        update t_video_alarm_toast
+        set is_toast = true
+        where alarm_id in
+        <foreach collection="unToastAlarms" item="item" open="(" separator="," close=")">
+            #{item.alarmId}
+        </foreach>
+    </update>
+
+    <delete id="delByAlarmTimeWithLimit">
+        delete from t_video_alarm_toast
+        where alarm_time &lt;= #{alarmTime}
+        limit #{limit}
+    </delete>
+
+</mapper>

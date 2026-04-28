@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.general.mapper.core.ImageDao">
+
+	<!-- 更新后去掉imageContent，图片内容在minio中获取 -->
+	<insert id="insert" parameterType="com.swd.ljdw.general.entity.po.Image">
+		insert into tImage(imageId,imageType,createTime,url,ossType) values(#{image.imageId},#{image.imageType},#{image.createTime},#{image.url},#{image.ossType})
+	</insert>
+
+	<!-- 根据图片id查看 -->
+	<select id="getById" parameterType="String" resultType="com.swd.ljdw.general.entity.po.Image">
+		select imageId,imageType,createTime,url,ossType from tImage where imageId=#{imageId}
+	</select>
+
+	<!-- 根据图片id查看 -->
+	<select id="getUrlByImageId" parameterType="String" resultType="com.swd.ljdw.general.entity.po.Image">
+		select url,ossType from tImage where imageId=#{imageId}
+	</select>
+	
+	<!-- 删除 -->
+	<delete id="del" parameterType="String">
+		delete from tImage where imageId=#{imageId}
+	</delete>
+
+	<select id="getUrlByImageIds" resultType="java.lang.String">
+		select url from tImage
+		where imageId in
+		<foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+			#{imageId}
+		</foreach>
+		order by createTime
+	</select>
+	<select id="batchQueryByImageIds" resultType="com.swd.ljdw.general.entity.po.Image">
+		select imageId,url from tImage
+		where imageId in
+		<foreach collection="imageIds" item="imageId" open="(" separator="," close=")">
+			#{imageId}
+		</foreach>
+	</select>
+
+
+</mapper>

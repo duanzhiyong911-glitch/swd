@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.sharding.VideoDataDetailDao">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.VideoDataDetail">
+        <id property="detailId" column="detail_id" />
+        <result property="carId" column="car_id" />
+        <result property="detailType" column="detail_type" />
+        <result property="batchId" column="batch_id" />
+        <result property="standardDataSize" column="standard_data_size" />
+        <result property="proDataSize" column="pro_data_size" />
+        <result property="operator" column="operator" />
+        <result property="detailTime" column="detail_time" />
+        <result property="channelNumber" column="channel_number" />
+        <result property="startPlayTime" column="start_play_time" />
+        <result property="endPlayTime" column="end_play_time" />
+        <result property="duration" column="duration" />
+        <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        detail_id,car_id,detail_type,batch_id,standard_data_size,pro_data_size,operator,
+        detail_time,channel_number,start_play_time,end_play_time,duration,
+        create_time
+    </sql>
+
+    <select id="statOneDay" resultType="com.swd.ljdw.device.entity.VideoDataDayStat">
+        select car_id, detail_type, sum(standard_data_size) standard_data_size, sum(pro_data_size) pro_data_size from t_video_data_detail
+        where detail_time &gt;= #{startTime} and detail_time &lt; #{endTime}
+          and car_id in
+        <foreach collection="carIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        group by car_id, detail_type
+    </select>
+
+    <!-- 获取带宽流量批次详情总数 -->
+    <select id="getBandwidthBatchDetailCount" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_video_data_detail d
+        WHERE d.car_id IN
+        <foreach collection="carIds" item="carId" open="(" separator="," close=")">
+            #{carId}
+        </foreach>
+        AND d.batch_id = #{req.batchId}
+        <if test="req.imei != null and req.imei != ''">
+            AND d.imei LIKE CONCAT('%', #{req.imei}, '%')
+        </if>
+    </select>
+
+    <!-- 获取带宽流量批次详情列表 -->
+    <select id="getBandwidthBatchDetailList" resultType="com.swd.ljdw.device.entity.dto.res.BandwidthBatchDetailVO">
+        SELECT 
+            d.detail_type as detailType,
+            d.pro_data_size as proDataSize,
+            d.imei
+        FROM t_video_data_detail d
+        WHERE d.car_id IN
+        <foreach collection="carIds" item="carId" open="(" separator="," close=")">
+            #{carId}
+        </foreach>
+        AND d.batch_id = #{req.batchId}
+        <if test="req.imei != null and req.imei != ''">
+            AND d.imei LIKE CONCAT('%', #{req.imei}, '%')
+        </if>
+        LIMIT #{req.offset}, #{req.pageSize}
+    </select>
+
+</mapper>

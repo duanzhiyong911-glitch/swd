@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.SystemMessageDao">
+
+
+    <sql id="Base_Column_List">
+        id,userId,carId,imei,machine_name,msg_type,msg_time,msg_content,is_read as isRead,deleted,busTradeNo,create_time,update_time
+    </sql>
+
+    <insert id="insertOne">
+        insert into client_system_message(id,userId,carId,imei,machine_name,msg_type,msg_time,msg_content,is_read,deleted,busTradeNo,create_time,update_time)
+        values (
+                #{id},
+                #{userId},
+                #{carId},
+                #{imei},
+                #{machine_name},
+                #{msg_type},
+                #{msg_time},
+                #{msg_content},
+                #{isRead},
+                #{deleted},
+                #{busTradeNo},
+                #{create_time},
+                #{update_time}
+                )
+    </insert>
+    <insert id="batchInsert">
+        insert into client_system_message(id,userId,carId,imei,machine_name,msg_type,msg_time,msg_content,is_read,deleted,busTradeNo,create_time,update_time)
+        values
+        <foreach collection="systemMessagesList" separator="," item="item">
+            (
+            #{item.id},
+            #{item.userId},
+            #{item.carId},
+            #{item.imei},
+            #{item.machine_name},
+            #{item.msg_type},
+            #{item.msg_time},
+            #{item.msg_content},
+            #{item.isRead},
+            #{item.deleted},
+            #{item.busTradeNo},
+            #{item.create_time},
+            #{item.update_time}
+            )
+        </foreach>
+    </insert>
+
+    <update id="allReadByUserId">
+        update client_system_message set is_read = 1
+        where
+              userId = #{userId}
+              and deleted = 0
+    </update>
+    <update id="batchRead">
+        update client_system_message set is_read = 1
+        where
+            <foreach collection="ids" item="id" separator="," open="id in (" close=")">
+                #{id}
+            </foreach>
+          and deleted = 0
+          and is_read = 0
+    </update>
+    <update id="batchDelete">
+        update client_system_message set deleted = 1
+        where
+        <foreach collection="ids" item="id" separator="," open="id in (" close=")">
+            #{id}
+        </foreach>
+        and deleted = 0
+    </update>
+
+    <select id="getList" resultType="com.swd.ljdw.function.pack.entity.pojo.SystemMessage.SystemMessageVo">
+        select id as messageId,
+               userId,
+               carId,
+               imei,
+               machine_name,
+               msg_type,
+               msg_time,
+               msg_content,
+               is_read as isRead,
+               deleted,
+               busTradeNo,
+               create_time,
+               update_time
+        from client_system_message csm where
+        csm.userId = #{toClientUser.userId}
+        <if test="startTime != null">
+            and csm.create_time >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            and csm.create_time &lt;= #{endTime}
+        </if>
+        <if test="messageId != null and messageId != 0">
+            and csm.id &lt; #{messageId}
+        </if>
+        <if test="search != null">
+            and (csm.imei = #{search} or csm.machine_name = #{search})
+        </if>
+        and csm.deleted = 0
+        order by id desc
+        limit 0,#{pageSize}
+    </select>
+</mapper>

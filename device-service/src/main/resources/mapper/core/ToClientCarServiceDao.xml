@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.ToClientCarServiceDao">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        carId, serviceStatus, serviceType,
+        date_format(expTime,'%Y-%m-%d %H:%i:%s') as expTime,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+		date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime
+    </sql>
+
+    <!-- 基础字段，带别名 -->
+    <sql id="Pre_Base_Column_List">
+        ccs.carId, ccs.serviceStatus, ccs.serviceType,
+        date_format(ccs.expTime,'%Y-%m-%d %H:%i:%s') as expTime,
+        date_format(ccs.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+		date_format(ccs.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime
+    </sql>
+
+    <select id="getByCarId" resultType="com.swd.ljdw.device.entity.pojo.vo.ToClientCarServiceVo">
+        select <include refid="Base_Column_List" /> from client_car_service
+        where carId = #{carId}
+    </select>
+    <select id="validService" resultType="java.lang.Integer">
+        select serviceStatus from client_car_service where carId = #{carId}
+    </select>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into client_car_service(carId, serviceStatus, serviceType, createTime, updateTime)
+        values
+        <foreach collection="carServiceList" item="carService" separator=",">
+            (#{carService.carId},#{carService.serviceStatus},#{carService.serviceType},#{carService.createTime},#{carService.updateTime})
+        </foreach>
+    </insert>
+
+    <update id="updateCarService">
+        update client_car_service
+        <set>
+            <if test="serviceStatus != null">
+                serviceStatus = #{serviceStatus},
+            </if>
+            <if test="serviceType != null">
+                serviceType = #{serviceType},
+            </if>
+            <if test="expTime != null">
+                expTime = #{expTime},
+            </if>
+            updateTime = #{updateTime}
+        </set>
+        <where>
+            carId in
+            <foreach collection="carIds" item="carId" open="(" close=")" separator=",">
+                #{carId}
+            </foreach>
+        </where>
+    </update>
+
+    <delete id="deleteCarServiceInfo" parameterType="Long">
+        delete from client_car_service where carId = #{carId}
+    </delete>
+
+
+
+    <select id="getNotOpenCarIds" parameterType="java.util.List" resultType="Long">
+        select ccs.carId from client_car_service ccs
+        <where>
+            ccs.serviceStatus = 2
+            and ccs.carId in
+            <foreach collection="carIds" item="carId" open="(" close=")" separator=",">
+                #{carId}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getToClientCarIdByCarId" parameterType="Long" resultType="com.swd.ljdw.device.entity.pojo.vo.ToClientCarServiceVo">
+        select <include refid="Base_Column_List"/> from client_car_service
+        where carId = #{carId}
+    </select>
+    <select id="selectCarService" resultType="java.lang.Long">
+        select carId from client_car_service where expTime &lt; #{utcDate} order by expTime desc limit #{index},1000
+    </select>
+    <select id="selectCarServiceTotal" resultType="java.lang.Integer">
+        select count(*) from client_car_service where expTime &lt; #{utcDate}
+    </select>
+
+    <select id="getCarServiceByCarIds" resultType="com.swd.ljdw.device.entity.pojo.vo.ToClientCarServiceVo">
+        select <include refid="Base_Column_List" /> from client_car_service
+        <where>
+            <foreach collection="carIds" item="carId" open="carId in (" close=")" separator=",">
+                #{carId}
+            </foreach>
+        </where>
+    </select>
+
+
+</mapper>

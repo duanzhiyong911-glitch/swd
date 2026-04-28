@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.ServiceProviderMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="serviceProviderMap" type="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderDTO">
+        <result column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="level" property="level"/>
+        <result column="accruing_amount_cny" property="accruingAmountCny"/>
+        <result column="accruing_amount_usd" property="accruingAmountUsd"/>
+        <result column="type" property="type"/>
+        <result column="status" property="status"/>
+        <result column="bis_user_id" property="bisUserId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="proportion" property="proportion"/>
+        <result column="voice_show_type" property="voiceShowType"/>
+    </resultMap>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="serviceProviderVO" type="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderVO">
+        <result column="name" property="name"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="level" property="level"/>
+        <result column="accruing_amount" property="accruingAmount"/>
+        <result column="proportion" property="proportion"/>
+        <result column="status" property="status"/>
+        <result column="bis_user_id" property="bisUserId"/>
+    </resultMap>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="serviceProviderEditVO" type="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderEditVO">
+        <result column="name" property="name"/>
+        <result column="bis_user_id" property="bisUserId"/>
+        <result column="proportion" property="proportion"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="AccountChangeRecordsVO" type="com.swd.ljdw.user.entity.pojo.profit.AccountChangeRecordsVO">
+        <result column="id" property="id"/>
+        <result column="create_time" property="createTime"/>
+        <result column="type" property="type"/>
+    </resultMap>
+
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, name, parent_id, level, accruing_amount_cny, accruing_amount_usd, type, status, bis_user_id, voice_show_type, create_time, update_time
+    </sql>
+
+
+    <sql id="Base_Column_List_Config">
+        t.id, t.name, t.parent_id, t.level, t.accruing_amount_cny, t.accruing_amount_usd,
+        t.type, t.status, t.bis_user_id, t.create_time, t.update_time
+    </sql>
+
+
+    <select id="selectByBisUserId" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where bis_user_id = #{bisUserId} and status in (0,1)
+    </select>
+
+    <select id="selectByBisUserIdEnable" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where bis_user_id = #{bisUserId} and status = 0
+    </select>
+
+    <select id="selectByBisUserIdWithDelete" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where bis_user_id = #{bisUserId}
+    </select>
+
+    <select id="selectByBisUserIds" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where bis_user_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        and status in (0,1) order by level desc
+    </select>
+
+
+    <select id="selectPagePyServiceProviderId" resultMap="serviceProviderVO">
+        select t.id,t.name,t.level,t.parent_id,
+        <!-- 通过参数判定使用那种金额 -->
+        <choose>
+            <when test="currency != null and currency == 'CNY'">
+                t.accruing_amount_cny as accruing_amount,
+            </when>
+            <otherwise>
+                t.accruing_amount_usd as accruing_amount,
+            </otherwise>
+        </choose>
+        t.bis_user_id
+        from client_service_provider t
+        where t.id = #{serviceProviderId}
+    </select>
+
+
+    <select id="selectPagePyParentCount" resultType="Long">
+        select
+            count(1)
+        from client_service_provider t,client_profit_sharing_config c
+        where t.id = c.service_provider_id and t.status in (0,1) and t.parent_id = #{parentId}
+    </select>
+
+
+    <select id="selectListPyParent" resultMap="serviceProviderVO">
+        select t.id,t.name,t.level,t.parent_id,
+        <!-- 通过参数判定使用那种金额 -->
+        <choose>
+            <when test="currency != null and currency == 'CNY'">
+                t.accruing_amount_cny as accruing_amount,
+            </when>
+            <otherwise>
+                t.accruing_amount_usd as accruing_amount,
+            </otherwise>
+        </choose>
+        t.bis_user_id
+        from client_service_provider t
+        where t.status in (0,1) and t.parent_id = #{parentId}
+        ORDER BY t.create_time DESC
+    </select>
+
+
+    <select id="selectById" resultMap="serviceProviderMap" parameterType="Long">
+        select
+        <include refid="Base_Column_List"/>
+        from client_service_provider where id = #{id} and status in (0,1)
+    </select>
+
+    <select id="selectByIdEnable" resultMap="serviceProviderMap" parameterType="Long">
+        select
+        <include refid="Base_Column_List"/>
+        from client_service_provider where id = #{id} and status = 0
+    </select>
+
+    <select id="selectByParentId" resultMap="serviceProviderMap" parameterType="Long">
+        select
+        <include refid="Base_Column_List_Config"/>
+        from client_service_provider t
+        where t.status in (0,1) and t.parent_id = #{parentId}
+        order by t.update_time desc
+    </select>
+
+    <insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.profit.ServiceProvider">
+        INSERT INTO
+            client_service_provider(id, name, parent_id, level, accruing_amount_cny, accruing_amount_usd, type, status, bis_user_id, create_time, update_time)
+        VALUES
+        ( #{id} , #{name} , #{parentId} , #{level} , #{accruingAmountCny} , #{accruingAmountUsd} , #{type} , #{status} ,
+          #{bisUserId}  , #{createTime} , #{updateTime} )
+    </insert>
+
+    <insert id="insertEnt" parameterType="com.swd.ljdw.user.entity.pojo.profit.ServiceProvider">
+        INSERT INTO
+        client_service_provider(id, name, parent_id, level, accruing_amount_cny, accruing_amount_usd, type, status, bis_user_id, create_time, update_time,ent_id)
+        VALUES
+        ( #{id} , #{name} , #{parentId} , #{level} , #{accruingAmountCny} , #{accruingAmountUsd} , #{type} , #{status} ,
+        #{bisUserId} , #{createTime} , #{updateTime} ,#{entId})
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO
+        client_service_provider(id, name, parent_id, level, accruing_amount_cny, accruing_amount_usd, type, status, bis_user_id, create_time, update_time)
+        VALUES
+        <foreach collection="list" item="obj" index="index" separator=",">
+            (
+            #{obj.id}, #{obj.name}, #{obj.parentId}, #{obj.level}, #{obj.accruingAmountCny}, #{obj.accruingAmountUsd},
+            #{obj.type}, #{obj.status}, #{obj.bisUserId},  #{obj.createTime}, #{obj.updateTime} )
+        </foreach>
+    </insert>
+
+
+    <select id="queryEditByParentId" resultMap="serviceProviderEditVO">
+        select t.name,t.bis_user_id,t.status,c.proportion from client_service_provider t ,client_profit_sharing_config c
+        where t.id = c.service_provider_id and t.status in (0,1) and t.parent_id = #{parentId}
+        order by t.update_time desc
+    </select>
+
+    <select id="selectMinLevelByBisUserIds" resultType="java.lang.Integer">
+        select min(level)
+        from client_service_provider
+        where bis_user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach> and status in (0,1)
+    </select>
+
+    <select id="selectServiceProviderIdsByBisUserIds" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from client_service_provider
+        where bis_user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach> and level = #{level} and status in (0,1)
+    </select>
+    <select id="selectOneByParentId" resultMap="serviceProviderMap" parameterType="Long">
+        select id from client_service_provider where parent_id = #{id} and status in (0,1) limit 1
+    </select>
+
+    <select id="selectByFuzzyName" resultMap="serviceProviderMap">
+        select <include refid="Base_Column_List"/>
+        from client_service_provider
+        where level > #{level} and name like CONCAT('%',#{condition},'%') limit 0,100
+    </select>
+
+    <select id="selectByFuzzyNameEnable" resultMap="serviceProviderMap">
+        select <include refid="Base_Column_List"/>
+        from client_service_provider
+        where status = 0 and level > #{level} and name like CONCAT('%',#{condition},'%') limit 0,100
+    </select>
+
+
+    <update id="updateEnableByBisUserId">
+        update client_service_provider set status = 0 , level =#{level} , parent_id =#{parentId} , update_time = #{date}
+        where bis_user_id = #{bisUserId}
+    </update>
+
+    <update id="updateEnableByBisEntId">
+        update client_service_provider set status = 0 , level =#{level} , parent_id =#{parentId} , update_time = #{date}
+        where ent_id = #{entId}
+    </update>
+
+    <update id="updateServiceProviderAccruingAmountCNY">
+        update client_service_provider
+        set accruing_amount_cny = ifnull(accruing_amount_cny, 0) + cast(#{profit} as decimal(18, 2)), update_time = #{updateTime}
+        where id = #{id}
+    </update>
+
+    <update id="updateServiceProviderAccruingAmountUSD">
+        update client_service_provider
+        set accruing_amount_usd = ifnull(accruing_amount_usd, 0) + cast(#{profit} as decimal(18, 2)), update_time = #{updateTime}
+        where id = #{id}
+    </update>
+
+    <select id="getServiceProviderSubordinate" resultType="java.lang.Long">
+        select id from (
+                           select t1.id,t1.parent_id,
+                                  if(find_in_set(parent_id, @pids) > 0, @pids := concat(@pids, ',', id), -2) as isbig
+                           from (
+                                    select id,parent_id from client_service_provider t order by id, parent_id
+                                ) t1,
+                                (select @pids := ${userId}) t2
+                       ) t3 where isbig > -2;
+    </select>
+
+    <select id="selectParentById" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from client_service_provider where id = (select parent_id from client_service_provider where id =${id})
+    </select>
+
+    <update id="updateVoiceShowType">
+        update client_service_provider
+        set voice_show_type = #{voiceShowType}, update_time = #{updateTime}
+        where id = #{id}
+    </update>
+    <update id="updateServiceProviderNameByBisUserId">
+        update client_service_provider
+        set name = #{name}
+        where bis_user_id = #{bisUserId}
+    </update>
+
+    <select id="getServiceProviderInfoByCarIds"
+            resultType="com.swd.ljdw.user.entity.pojo.profit.ServiceProvider">
+        SELECT
+        csp.id,csp.bis_user_id,csp.name
+        FROM
+        tcar t
+        JOIN client_service_provider csp ON t.userId = csp.bis_user_id
+        <where>
+            <if test="carIds.size()>0">
+                t.carId in
+                <foreach item="item" index="index" collection="carIds"  open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+    <select id="selectByBisEntId"
+            resultType="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderDTO">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where entId = #{entId} and status in (0,1)
+    </select>
+    <select id="selectByBisEntIds"
+            resultType="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderDTO">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where ent_id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        and status in (0,1) order by level desc
+    </select>
+    <select id="selectByBisEntIdWithDelete"
+            resultType="com.swd.ljdw.user.entity.pojo.profit.ServiceProviderDTO">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+        where ent_id = #{ent_id}
+    </select>
+
+    <select id="getServiceProviderInfoByCarId"
+            resultType="com.swd.ljdw.user.entity.pojo.profit.ServiceProvider">
+        SELECT
+            csp.id,csp.bis_user_id,csp.name
+        FROM
+            tcar t
+                JOIN client_service_provider csp ON t.userId = csp.bis_user_id
+        WHERE t.carId = #{carId}
+    </select>
+
+    <resultMap id="recordMap" type="com.swd.ljdw.user.entity.pojo.profit.AccountChangeRecordsVO">
+        <id column="id" property="id" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+
+    <select id="getAccountChangeRecords" resultType="com.swd.ljdw.user.entity.pojo.profit.AccountChangeRecordsVO">
+        SELECT id, create_time, type
+        FROM (
+        SELECT id, create_time, 1 AS type
+        FROM client_enterprise_account_ext
+        WHERE service_provider_id = #{param.serviceProviderId}
+        UNION ALL
+        SELECT id, create_time, 2 AS type
+        FROM client_personal_account_ext
+        WHERE service_provider_id = #{param.serviceProviderId}
+        ) AS combined_data
+        where 1=1
+        <if test="param.recordId != null and param.recordId != ''">
+            AND id = #{param.recordId}
+        </if>
+        <if test="param.startTime != null and param.startTime != ''">
+            AND create_time >= #{param.startTime}
+        </if>
+        <if test="param.endTime != null and param.endTime != ''">
+            AND create_time &lt;= #{param.endTime}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{param.offset}, ${param.pageSize}
+    </select>
+
+    <select id="countAccountChangeRecords" resultType="java.lang.Long">
+        SELECT count(1)
+        FROM (
+        SELECT id, create_time, 1 AS type
+        FROM client_enterprise_account_ext
+        WHERE service_provider_id = #{param.serviceProviderId}
+        UNION ALL
+        SELECT id, create_time, 2 AS type
+        FROM client_personal_account_ext
+        WHERE service_provider_id = #{param.serviceProviderId}
+        ) AS combined_data
+        where 1=1
+        <if test="param.recordId != null and param.recordId != ''">
+            AND id = #{param.recordId}
+        </if>
+        <if test="param.startTime != null and param.startTime != ''">
+            AND create_time >= #{param.startTime}
+        </if>
+        <if test="param.endTime != null and param.endTime != ''">
+            AND create_time &lt;= #{param.endTime}
+        </if>
+    </select>
+
+
+    <select id="getServiceProviderAndCarInfoByCarIds"
+            resultType="com.swd.ljdw.user.entity.pojo.ServiceProviderCarInfo">
+        SELECT
+        csp.id,csp.bis_user_id,csp.name,t.machineType,t.carId,t.imei
+        FROM
+        tcar t
+        JOIN client_service_provider csp ON t.userId = csp.bis_user_id
+        <where>
+            <if test="carIds.size()>0">
+                t.carId in
+                <foreach item="item" index="index" collection="carIds"  open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="selectAll" resultMap="serviceProviderMap">
+        select
+        <include refid="Base_Column_List"/>
+        from
+        client_service_provider
+    </select>
+
+</mapper>

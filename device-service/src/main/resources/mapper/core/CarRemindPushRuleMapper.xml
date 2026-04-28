@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarRemindPushRuleDao">
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		carId, fkId, fkIdType, emailAddress
+	</sql>
+	
+	<select id="getByCarId" resultType="com.swd.ljdw.device.entity.po.CarRemindPushRule" parameterType="Long">
+		select <include refid="Base_Column_List" /> from tCarRemindPushRule where carId=#{carId}
+	</select>
+	
+	<update id="update"  parameterType="com.swd.ljdw.device.entity.po.CarRemindPushRule">
+		update tCarRemindPushRule set 
+		 carId =#{carId}, fkId=#{fkId}, fkIdType=#{fkIdType}, emailAddress =#{emailAddress}
+		where carId=#{carId}
+	</update>
+	
+	<insert id="insert" parameterType="com.swd.ljdw.device.entity.po.CarRemindPushRule" >
+		insert tCarRemindPushRule(<include refid="Base_Column_List" />) values
+		(#{carId},#{fkId},#{fkIdType},#{emailAddress})
+	</insert>
+	
+</mapper>

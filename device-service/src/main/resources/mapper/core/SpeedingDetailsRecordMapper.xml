@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.SpeedingDetailsRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.api.pojo.device.SpeedingDetailsRecord">
+        <id column="id" property="id" />
+        <result column="imei" property="imei" />
+        <result column="car_id" property="carId" />
+        <result column="machine_name" property="machineName" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="speed" property="speed" />
+        <result column="speed_limit" property="speedLimit" />
+        <result column="duration" property="duration" />
+        <result column="distance" property="distance" />
+        <result column="start_lon" property="startLon" />
+        <result column="start_lat" property="startLat" />
+        <result column="end_lon" property="endLon" />
+        <result column="end_lat" property="endLat" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+
+    <select id="getOverSpeed" resultType="com.swd.ljdw.api.pojo.device.SpeedingDetailsRecord">
+        SELECT sdr.id,sdr.imei,sdr.car_id,sdr.machine_name,sdr.start_time,sdr.end_time,
+               sdr.speed,sdr.speed_limit,sdr.duration,sdr.distance,
+               sdr.start_lon,sdr.start_lat,sdr.end_lon,sdr.create_time
+        FROM `t_speeding_details_record` sdr
+        JOIN tcar car ON sdr.car_id = car.carId
+        <where>
+            car.ent_id = #{entId}
+            <if test="carId != null">
+                AND car.carId = #{carId}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND sdr.start_time &gt; #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND sdr.start_time &lt; #{endTime}
+            </if>
+            <if test="duration != null and duration != ''">
+                AND sdr.duration &gt; #{duration}
+            </if>
+            <if test="carGroupId != null">
+                AND car.carGroupId=#{carGroupId}
+            </if>
+        </where>
+        ORDER BY sdr.start_time DESC
+        <if test="pageIndex != null and pageSize != null">
+            LIMIT #{pageIndex}, #{pageSize}
+        </if>
+    </select>
+
+    <select id="getOverSpeedCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM `t_speeding_details_record` sdr
+        JOIN tcar car ON sdr.car_id = car.carId
+        <where>
+            car.ent_id = #{entId}
+            <if test="carId != null">
+                AND car.carId = #{carId}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND sdr.start_time &gt; #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND sdr.start_time &lt; #{endTime}
+            </if>
+            <if test="duration != null and duration != ''">
+                AND sdr.duration &gt; #{duration}
+            </if>
+            <if test="carGroupId != null">
+                AND car.carGroupId=#{carGroupId}
+            </if>
+        </where>
+        ORDER BY sdr.start_time DESC
+    </select>
+
+    <select id="getExportTaskOverSpeedList" resultType="com.swd.ljdw.api.pojo.device.SpeedingDetailsRecord">
+        SELECT sdr.id,sdr.imei,sdr.car_id,sdr.machine_name,sdr.start_time,sdr.end_time,
+        sdr.speed,sdr.speed_limit,sdr.duration,sdr.distance,
+        sdr.start_lon,sdr.start_lat,sdr.end_lon,sdr.create_time
+        FROM `t_speeding_details_record` sdr
+        <where>
+            <if test="carIds != null and carIds.size() > 0">
+                AND sdr.car_id IN
+                <foreach collection="carIds" item="carId" open="(" separator="," close=")">
+                    #{carId}
+                </foreach>
+            </if>
+            <if test="carId != null">
+                AND sdr.car_id = #{carId}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND sdr.start_time &gt; #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND sdr.start_time &lt; #{endTime}
+            </if>
+        </where>
+        ORDER BY sdr.start_time DESC
+    </select>
+
+    <select id="queryByCursorExportTaskOverSpeedList" resultType="com.swd.ljdw.api.pojo.device.SpeedingDetailsRecord" fetchSize="5000" resultSetType="FORWARD_ONLY">
+        SELECT sdr.id,sdr.imei,sdr.car_id,sdr.machine_name,sdr.start_time,sdr.end_time,
+        sdr.speed,sdr.speed_limit,sdr.duration,sdr.distance,
+        sdr.start_lon,sdr.start_lat,sdr.end_lon,sdr.create_time
+        FROM `t_speeding_details_record` sdr
+        <where>
+            AND sdr.car_id IN
+            <foreach collection="carIds" item="carId" open="(" separator="," close=")">
+                #{carId}
+            </foreach>
+            <if test="startTime != null and startTime != ''">
+                AND sdr.start_time &gt; #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND sdr.start_time &lt; #{endTime}
+            </if>
+        </where>
+        ORDER BY sdr.start_time DESC
+    </select>
+
+
+</mapper>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.user.mapper.core.TestUserMapper">
+
+    <select id="findUserByPage" resultType="com.swd.ljdw.user.entity.dto.TestUserPageMultiTableResDto">
+        select tu.user_test_id, tu.user_test_name, tu.user_test_age,
+        tu.user_test_desc, tu.create_time, tu.update_time
+        from t_test_user tu
+        where 1=1
+        <if test="params.userTestAge != null">
+            and tu.user_test_age > ${params.userTestAge}
+        </if>
+        <if test="params.userTestName!=null and params.userTestName!=''">
+            and tu.user_test_name like concat(#{params.userTestName}, '%')
+        </if>
+        order by tu.create_time desc
+    </select>
+
+
+</mapper>

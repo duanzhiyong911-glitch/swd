@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.ClientUserRelateDao">
+    <sql id="Base_Column_List">
+        id, userId, targetUserId, deviceId, nickName, initiator,effectiveness, status, deleted, createTime, updateTime
+    </sql>
+    <select id="getByUserId" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        SELECT id,
+               userId,
+               targetUserId,
+               deviceId,
+               nickName,
+               initiator,
+               effectiveness,
+               status
+        FROM client_user_relate
+        WHERE userId = #{userId} AND deleted = 0;
+    </select>
+
+    <update id="updateNickName">
+        UPDATE client_user_relate
+        SET nickName = #{nickName}
+        WHERE userId = #{userId}
+          AND targetUserId = #{targetUserId} AND deleted = 0;
+    </update>
+
+    <select id="selectByUserIdAndDeviceId" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        select
+        <include refid="Base_Column_List"/>
+        from client_user_relate
+        where userId = #{userId} and deviceId = #{deviceId} and deleted = 0
+    </select>
+
+    <select id="getFriendByUserId" resultType="com.swd.ljdw.user.entity.pojo.user.ClientRelevanceVO">
+        SELECT
+            cu.NAME,
+            cu.linkPhone AS phoneNumber
+        FROM
+            client_user_relate cur
+            JOIN client_user cu ON cur.targetUserId = cu.userId
+        WHERE
+            cur.userId = #{userId} and cur.initiator = 1 and cur.targetUserId !=#{userId}
+            AND cur.deleted = 0
+            AND cu.deleted = 0;
+    </select>
+
+    <select id="selectUnionUserInfo" resultType="com.swd.ljdw.user.entity.pojo.phone.FriendInfoVO">
+        SELECT ur.nickName,
+               ur.initiator,
+               ur.deviceId,
+               u.linkPhone,
+               u.imageURL
+        FROM client_user_relate ur
+                 INNER JOIN client_user u
+        WHERE ur.targetUserId = u.userId
+          AND ur.userId = #{userId}
+          AND ur.targetUserId = #{targetUserId}
+          AND ur.deleted = 0;
+    </select>
+
+    <select id="selectByUserIdAndTargetUserId" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        select
+        <include refid="Base_Column_List"/>
+        from client_user_relate
+        where userId = #{userId} and targetUserId = #{targetUserId} and deleted = 0
+    </select>
+
+    <select id="getEffectiveRelate" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        select userId, deviceId
+        from client_user_relate
+        where userId = targetUserId
+          and effectiveness = 0
+          and deleted = 0;
+    </select>
+
+    <select id="selectFriendRelate" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        SELECT id, deviceId
+        FROM client_user_relate
+        WHERE (userId IN
+        <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
+            #{userId}
+        </foreach>
+        AND initiator = 1)
+        OR (targetUserId IN
+        <foreach collection="userIds" item="userId" open="(" close=")" separator=",">
+            #{userId}
+        </foreach>
+        AND initiator = 0);
+    </select>
+
+
+    <select id="selectUserIdByDeviceId" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        select
+        <include refid="Base_Column_List"/>
+        from client_user_relate
+        where  userId = targetUserId and deviceId = #{deviceId} and deleted = 0
+    </select>
+
+    <select id="selectAllRelateIdByUserId" resultType="java.lang.Long">
+        select id from client_user_relate
+        where userId = #{userId}
+        and initiator = 1
+        and deleted = 0
+        union
+        select id from client_user_relate
+        where targetUserId = #{userId}
+        and initiator = 0
+        and deleted = 0
+    </select>
+
+    <select id="listFailureFriends" resultType="com.swd.ljdw.user.entity.pojo.phone.vo.FriendListVO">
+        select
+        cur.targetUserId userId, COALESCE(cur.nickName, cu.name) as nickName, cu.linkPhone
+        from client_user_relate cur
+        left join client_user cu
+        on cur.targetUserId = cu.userId
+        where cur.userId = #{userId}
+        and cur.targetUserId != #{userId}
+        and cur.initiator = 1
+        and cur.status = 1
+        and cur.deleted = 0
+        <if test="null != search and search != ''">
+            and ((cur.nickName like CONCAT('%', #{search}, '%')
+                    or cu.linkPhone like CONCAT('%', #{search}, '%'))
+                OR
+                (cur.nickName IS NULL
+                    AND cu.name LIKE CONCAT('%', #{search}, '%')
+                ))
+        </if>
+
+    </select>
+
+    <select id="listByMyIdAndIdList" resultType="com.swd.ljdw.user.entity.pojo.phone.ClientUserRelate">
+        SELECT <include refid="Base_Column_List"/>
+        FROM client_user_relate
+        WHERE
+            (userId = #{myId} AND targetUserId IN
+            <foreach collection="userIdList" item="userId" open="(" close=")" separator=",">
+                #{userId}
+            </foreach>
+            AND initiator = 1)
+        OR
+            (targetUserId = #{myId} AND userId IN
+            <foreach collection="userIdList" item="userId" open="(" close=")" separator=",">
+                #{userId}
+            </foreach>
+            AND initiator = 0)
+        AND deleted = 0
+    </select>
+
+    <update id="updateEffectiveness">
+        update client_user_relate set effectiveness = #{status},updateTime = utc_timestamp()
+        where id in (
+        <foreach collection="list" item="id" separator=",">
+            #{id}
+        </foreach>
+            )
+    </update>
+
+    <update id="deleteAllRelateAboutMe">
+        update client_user_relate set deleted = 1,updateTime = utc_timestamp()
+        where userId = #{userId} or targetUserId = #{userId} and deleted = 0
+    </update>
+</mapper>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.ClientPaymentMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        pay_id as payId,
+        out_trade_no as outTradeNo,
+        trade_no as tradeNo,
+        type,
+        amount,
+        status,
+        pay_time as payTime,
+        create_time as createTime,
+        update_time as updateTime
+    </sql>
+
+    <!-- 插入数据 -->
+    <insert id="insertData" keyProperty="payId" useGeneratedKeys="true">
+        insert into client_payment (out_trade_no, type, amount, status, create_time, update_time)
+        values (
+                #{outTradeNo},
+                #{type},
+                #{amount},
+                #{status},
+                #{createTime},
+                #{updateTime}
+               )
+    </insert>
+
+    <select id="selectByOutTradeNo" resultType="com.swd.ljdw.function.pack.entity.pojo.pay.ClientPayment">
+        select <include refid="Base_Column_List"/>
+        from client_payment
+        where out_trade_no = #{outTradeNo}
+    </select>
+
+    <update id="updatePayStatus">
+        update client_payment
+        set
+            status = #{afterStatus},
+            trade_no = #{tradeNo},
+            pay_time = #{date},
+            update_time = #{date}
+        where
+            out_trade_no = #{outTradeNo}
+            and status = #{beforeStatus}
+
+    </update>
+
+    <select id="selectPayStatusByBusTradeNo" resultType="java.lang.Integer">
+        select cp.status from client_order co
+                left join client_payment cp on co.pay_id = cp.pay_id
+        where co.bus_trade_no = #{busTradeNo}
+    </select>
+
+    <select id="selectByPayId" resultType="com.swd.ljdw.function.pack.entity.pojo.pay.ClientPayment">
+        select <include refid="Base_Column_List"/>
+        from client_payment
+        where pay_id = #{payId}
+    </select>
+
+    <select id="queryBusTradeNoByOutTradeNo" resultType="java.lang.String">
+        select bus_trade_no
+        from client_payment cp
+            left join client_order co on cp.pay_id = co.pay_id
+        where out_trade_no = #{outTradeNo}
+    </select>
+
+
+    <select id="getPayStatus" resultType="java.lang.Integer">
+        select cp.status
+        from client_order co
+            left join client_payment cp on co.pay_id = cp.pay_id
+        where co.bus_trade_no = #{busTradeNo}
+    </select>
+
+    <select id="queryServiceBusTradeNoByOutTradeNo" resultType="java.lang.String">
+        select bus_trade_no
+        from client_payment cp
+            left join client_service_provider_order co on cp.pay_id = co.pay_id
+        where out_trade_no = #{outTradeNo}
+    </select>
+</mapper>

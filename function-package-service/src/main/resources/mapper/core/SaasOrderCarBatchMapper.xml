@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.SaasOrderCarBatchMapper">
+
+    <insert id="insertBatch">
+        <!--    car_batch_id, Imei, MachineName, Amount, iccId, IccidRenewAmount, create_time, update_time-->
+        insert into t_saas_order_car_batch(id, car_batch_id, imei, machine_name, amount, iccid, iccid_renew_amount, create_time, update_time)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.carBatchId}, #{item.imei}, #{item.machineName}, #{item.amount}, #{item.iccid}, #{item.iccidRenewAmount}, #{item.createTime}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+    <select id="getList" resultType="com.swd.ljdw.function.pack.entity.po.SaasOrderCarBatch">
+        select * from t_saas_order_car_batch
+        where car_batch_id in
+        <foreach collection="carBatchIdList" item="carBatchId" open="(" separator="," close=")">
+            #{carBatchId}
+        </foreach>
+    </select>
+</mapper>

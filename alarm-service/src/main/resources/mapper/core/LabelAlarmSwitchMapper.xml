@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.LabelAlarmSwitchMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.alarm.entity.po.LabelAlarmSwitch">
+            <id property="labelId" column="label_id" jdbcType="BIGINT"/>
+            <id property="type" column="type" jdbcType="TINYINT"/>
+            <result property="isOpen" column="is_open" jdbcType="TINYINT"/>
+            <result property="value" column="value" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        label_id,type,is_open,
+        value
+    </sql>
+
+    <!-- 插入或更新报警开关 -->
+    <insert id="insertOrUpdateBatch">
+        INSERT INTO label_alarm_switch(label_id,type,is_open,value, duration) values
+        <foreach collection="labelAlarmSwitchList" item="item" separator=",">
+            (#{item.labelId},#{item.type},#{item.isOpen},#{item.value}, #{item.duration})
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        is_open = CASE
+        <foreach collection="labelAlarmSwitchList" item="item" separator=" ">
+            WHEN label_id = #{item.labelId} AND type = #{item.type} THEN #{item.isOpen}
+        </foreach>
+        END,
+        value = CASE
+        <foreach collection="labelAlarmSwitchList" item="item" separator=" ">
+            WHEN label_id = #{item.labelId} AND type = #{item.type} THEN #{item.value}
+        </foreach>
+        END,
+        duration = CASE
+        <foreach collection="labelAlarmSwitchList" item="item" separator=" ">
+            WHEN label_id = #{item.labelId} AND type = #{item.type} THEN #{item.duration}
+        </foreach>
+        END;
+    </insert>
+
+    <select id="listByLabelId" resultType="com.swd.ljdw.alarm.entity.po.LabelAlarmSwitch">
+        select * from label_alarm_switch where label_id in
+        <foreach collection="labelIdList" item="labelId" open="(" separator="," close=")">
+            #{labelId}
+        </foreach>
+    </select>
+
+    <!-- 添加 -->
+    <insert id="insertLabelAlarmSwitch" parameterType="com.swd.ljdw.alarm.entity.po.LabelAlarmSwitch">
+        insert into label_alarm_switch(label_id,type,is_open,value,duration)
+        values (#{param.labelId},#{param.type},#{param.isOpen},#{param.value},#{param.duration})
+    </insert>
+
+    <update id="updateByLabelIdAndType" parameterType="com.swd.ljdw.alarm.entity.po.LabelAlarmSwitch">
+        update label_alarm_switch
+        <set>
+            <if test="param.isOpen != null">
+                is_open = #{param.isOpen},
+            </if>
+            <if test="param.value != null">
+                value = #{param.value},
+            </if>
+            <if test="param.duration != null">
+                duration = #{param.duration},
+            </if>
+        </set>
+        where label_id = #{param.labelId} and type = #{param.type}
+    </update>
+
+</mapper>

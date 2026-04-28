@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.AssetsInfoMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        assetsId,
+        imei,
+        assetsName,
+        proprietary,
+        assetsType,
+        department,
+        producer,
+        models,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime
+    </sql>
+
+    <!-- 新增 -->
+    <insert id="save" parameterType="com.swd.ljdw.user.entity.pojo.kingmed.AssetsInfoDto">
+        insert into tAssetsInfo(imei, assetsName, proprietary, assetsType, department, producer, models, createTime, updateTime)
+        values (#{imei}, #{assetsName}, #{proprietary}, #{assetsType}, #{department}, #{producer}, #{models}, #{createTime}, #{updateTime})
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update" parameterType="com.swd.ljdw.user.entity.pojo.kingmed.AssetsInfoDto">
+        update tAssetsInfo
+        <set>
+            <if test="proprietary != null">
+                proprietary = #{proprietary},
+            </if>
+            <if test="assetsType != null">
+                assetsType = #{assetsType},
+            </if>
+            <if test="department != null">
+                department = #{department},
+            </if>
+            <if test="producer != null">
+                producer = #{producer},
+            </if>
+            <if test="models != null">
+                models = #{models},
+            </if>
+            <if test="updateTime != null">
+                updateTime = #{updateTime},
+            </if>
+        </set>
+        where assetsId = #{assetsId}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="delete" parameterType="String">
+        delete from tAssetsInfo where imei = #{imei}
+    </delete>
+
+    <!-- 根据imei查找 -->
+    <select id="getByImei" resultType="com.swd.ljdw.user.entity.pojo.kingmed.AssetsInfoVo">
+        select <include refid="Base_Column_List"/> from tAssetsInfo
+        where imei = #{imei}
+    </select>
+
+    <!-- 根据条件查询获取数量 -->
+    <select id="countByCondition" resultType="Integer">
+        select count(*) from tAssetsInfo
+        <where>
+            <if test="imei != null">
+                and imei = #{imei}
+            </if>
+            <if test="assetsName != null">
+                and assetsName = #{assetsName}
+            </if>
+            <if test="proprietary != null">
+                and proprietary = #{proprietary}
+            </if>
+            <if test="assetsType != null">
+                and assetsType = #{assetsType}
+            </if>
+            <if test="department != null">
+                and department = #{department}
+            </if>
+            <if test="producer != null">
+                and producer = #{producer}
+            </if>
+            <if test="models != null">
+                and models = #{models}
+            </if>
+        </where>
+    </select>
+
+    <!-- 根据条件查找 -->
+    <select id="getByCondition" resultType="com.swd.ljdw.user.entity.pojo.kingmed.AssetsInfoVo">
+        select <include refid="Base_Column_List" />
+        from tAssetsInfo
+        <where>
+            <if test="imei != null">
+                and imei = #{imei}
+            </if>
+            <if test="assetsName != null">
+                and assetsName = #{assetsName}
+            </if>
+            <if test="proprietary != null">
+                and proprietary = #{proprietary}
+            </if>
+            <if test="assetsType != null">
+                and assetsType = #{assetsType}
+            </if>
+            <if test="department != null">
+                and department = #{department}
+            </if>
+            <if test="producer != null">
+                and producer = #{producer}
+            </if>
+            <if test="models != null">
+                and models = #{models}
+            </if>
+        </where>
+        order by createTime desc
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <select id="getAssetsInfo" resultType="com.swd.ljdw.user.entity.pojo.kingmed.AssetsInfoVo">
+        select imei,
+               proprietary,
+               assetsType,
+               department
+        from tAssetsInfo
+        where imei = #{imei}
+    </select>
+
+</mapper>

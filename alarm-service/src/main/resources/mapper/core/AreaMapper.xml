@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.AreaMapper">
+
+  <!-- 基础字段 -->
+  <sql id="Base_Column_List">
+		adcode, lon, lat, name, level, parent,initial
+  </sql>
+
+  <sql id="Base_Admin_List">
+		adcode, name, level, initial
+  </sql>
+
+  <sql id="Base_Base_All_List">
+		adcode, name, level, parent,initial
+  </sql>
+
+  <insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.Area">
+    insert into tArea (adcode, lon, lat, `name`, `level`, parent)
+    values (#{adcode}, #{lon}, #{lat}, #{name}, #{level}, #{parent})
+  </insert>
+
+  <select id="getByLevel" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    select <include refid="Base_Admin_List" /> from tArea where level = #{level}
+  </select>
+
+  <select id="getByCode" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    select <include refid="Base_Column_List" /> from tArea where  adcode = #{adcode}
+  </select>
+
+  <select id="getByParentCode" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    select <include refid="Base_Admin_List" /> from tArea where parent = #{parent}
+  </select>
+
+  <select id="getBaseByMap" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    select <include refid="Base_Admin_List" /> from tArea
+    <where>
+      <if test="level != null">
+        and level = #{level}
+      </if>
+      <if test="parent != null and parent !=''">
+        and parent = #{parent}
+      </if>
+    </where>
+  </select>
+
+  <select id="getAll" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    select <include refid="Base_Base_All_List" /> from tArea
+  </select>
+
+  <!--递归查询-->
+  <select id="queryRecursiveByCode" resultType="com.swd.ljdw.alarm.entity.po.Area">
+    SELECT t2.adcode, t2.parent,t2.name
+    FROM
+        (
+          SELECT @r as _adcode,
+          (SELECT @r := parent FROM tArea WHERE adcode = _adcode) as pid,
+          @l := @l + 1 as lvl
+          FROM (SELECT @r :=  #{adcode}, @l := 0) vars, tArea as h
+          <![CDATA[WHERE @r <> 0]]>
+        ) t1
+    JOIN tArea t2
+    ON t1._adcode = t2.adcode
+    ORDER BY T1.lvl DESC;
+  </select>
+
+</mapper>

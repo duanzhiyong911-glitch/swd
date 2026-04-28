@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.ClientPackageMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.function.pack.entity.pojo.Package.ClientPackage">
+        <id column="pack_id" property="packId"/>
+        <result column="pack_name" property="packName"/>
+        <result column="pack_type" property="packType"/>
+        <result column="wireless_type" property="wirelessType"/>
+        <result column="standard" property="standard"/>
+        <result column="guiding_price" property="guidingPrice"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="pack_content" property="packContent"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="PackageAndFunctionRuleResultMap" type="com.swd.ljdw.function.pack.entity.pojo.Package.vo.PackageVO">
+        <id column="pack_id" property="packId"/>
+        <result column="pack_name" property="packName"/>
+        <result column="pack_type" property="packType"/>
+        <result column="wireless_type" property="wirelessType"/>
+        <result column="standard" property="standard"/>
+        <result column="guiding_price" property="guidingPrice"/>
+        <result column="packPrimePrice" property="primePrice"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="pack_content" property="packContent"/>
+        <result column="universal" property="universal"/>
+        <collection column="packId" property="functionRules"
+                    ofType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.PackageFunctionRuleVO"
+                    fetchType="lazy">
+            <id column="rule_id" property="ruleId"/>
+            <result column="func_id" property="funcId"/>
+            <result column="pack_id" property="packId"/>
+            <result column="valid_duration" property="validDuration"/>
+            <result column="valid_duration_unit" property="validDurationUnit"/>
+            <result column="calculate_by_month" property="calculateByMonth"/>
+            <result column="param" property="param"/>
+            <result column="valid_type" property="validType"/>
+            <result column="prime_price" property="primePrice"/>
+            <result column="remark" property="remark"/>
+        </collection>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        pack_id as packId,
+        pack_name as packName,
+        pack_type as packType,
+        wireless_type as wirelessType,
+        standard,
+        guiding_price as guidingPrice,
+        start_time as startTime,
+        end_time as endTime,
+        pack_content as packContent,
+        create_time as createTime,
+        update_time as updateTime
+    </sql>
+
+    <select id="selectCustomPackageAndFunctionRuleByPackId" resultMap="PackageAndFunctionRuleResultMap"
+            parameterType="long">
+        SELECT ccp.pack_id,
+               ccp.universal,
+               ccp.pack_name,
+               ccp.pack_type,
+               ccp.wireless_type,
+               ccp.standard,
+               ccp.guiding_price,
+               ccp.prime_price as packPrimePrice,
+               ccp.start_time,
+               ccp.end_time,
+               ccp.pack_content,
+               cfr.rule_id,
+               cfr.pack_id,
+               cfr.valid_duration,
+               cfr.valid_duration_unit,
+               cfr.calculate_by_month,
+               cfr.param,
+               cfr.valid_type,
+               cfr.prime_price,
+               cfr.remark,
+               cfp.func_id
+        FROM client_package ccp
+                 left JOIN client_package_function_rule cfr ON ccp.pack_id = cfr.pack_id
+                 left JOIN client_package_function cfp ON cfp.rule_id = cfr.rule_id
+        where ccp.pack_id = #{packId}
+          and ccp.deleted = 0
+    </select>
+
+    <select id="selectCustomPackageAndFunctionRuleByCondition" resultMap="PackageAndFunctionRuleResultMap"
+            parameterType="long">
+        SELECT ccp.pack_id,
+        ccp.pack_name,
+        ccp.pack_type,
+        ccp.wireless_type,
+        ccp.standard,
+        ccp.guiding_price,
+        ccp.prime_price as packPrimePrice,
+        ccp.start_time,
+        ccp.end_time,
+        ccp.pack_content,
+        cfr.rule_id,
+        cfr.pack_id,
+        cfr.valid_duration,
+        cfr.valid_duration_unit,
+        cfr.calculate_by_month,
+        cfr.param,
+        cfr.valid_type,
+        cfr.prime_price,
+        cfr.remark,
+        cfp.func_id
+        FROM client_package ccp
+        left JOIN client_package_function_rule cfr ON ccp.pack_id = cfr.pack_id
+        left JOIN client_package_function cfp ON cfp.rule_id = cfr.rule_id
+        <where>
+            <if test="packId!='' and packId!=null">
+                and ccp.pack_id = #{packId}
+            </if>
+            and ccp.deleted = 0
+            limit #{pageIndex},#{pageSize}
+        </where>
+    </select>
+
+    <select id="selectCustomPackagesListByServiceProviderId"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.ClientCustomPackageListVO">
+        SELECT
+        ccp.pack_id as packId,
+        ccp.pack_name as packName,
+        ccp.pack_type as packType,
+        ccp.wireless_type as wirelessType,
+        ccp.standard,
+        ccp.guiding_price as guidingPrice,
+        ccp.start_time as startTime,
+        ccp.end_time as endTime,
+        ccp.pack_content as packContent,
+        ccp.create_time as createTime,
+        ccp.update_time as updateTime,
+        cac.agent_price as agentPrice,
+        cac.sale_price as salePrice,
+        cac.discount,
+        cac.on_sale as onSale,
+        cac.id as agentConfigId,
+        cac.sort
+        FROM
+        `client_package` ccp
+        LEFT JOIN client_package_agent_config cac ON ccp.pack_id = cac.pack_id
+        <where>
+            <if test="packageListConditionDTO.packName!=null and packageListConditionDTO.packName !=''">
+                and ccp.pack_name like CONCAT('%',#{packageListConditionDTO.packName},'%')
+            </if>
+            <if test="packageListConditionDTO.packType!=null and packageListConditionDTO.packType !=''">
+                and ccp.pack_type = #{packageListConditionDTO.packType}
+            </if>
+            <if test="packageListConditionDTO.onSale!=null">
+                and cac.on_sale = #{packageListConditionDTO.onSale}
+            </if>
+            and cac.ent_id =#{serviceProviderId} and ccp.deleted = 0 and cac.deleted =0
+        </where>
+        clientOrder by cac.sort ASC,cac.sale_price DESC
+        <if test="packageListConditionDTO.pageIndex!=null and packageListConditionDTO.pageSize != null">
+            limit #{packageListConditionDTO.pageIndex},#{packageListConditionDTO.pageSize}
+        </if>
+    </select>
+
+
+    <select id="selectCustomPackagesCountByServiceProviderId" resultType="java.lang.Long">
+        SELECT
+        count(*)
+        FROM
+        `client_package` ccp
+        LEFT JOIN client_package_agent_config cac ON ccp.pack_id = cac.pack_id
+        <where>
+            <if test="packageListConditionDTO.packName!=null and packageListConditionDTO.packName !=''">
+                and ccp.pack_name like CONCAT('%',#{packageListConditionDTO.packName},'%')
+            </if>
+            <if test="packageListConditionDTO.packType!=null and packageListConditionDTO.packType !=''">
+                and ccp.pack_type = #{packageListConditionDTO.packType}
+            </if>
+            <if test="packageListConditionDTO.onSale!=null">
+                and cac.on_sale = #{packageListConditionDTO.onSale}
+            </if>
+            and cac.ent_id =#{serviceProviderId} and ccp.deleted = 0 and cac.deleted =0
+        </where>
+    </select>
+
+    <select id="getPackageListByServiceProviderId"
+            parameterType="com.swd.ljdw.function.pack.entity.pojo.Package.dto.ClientPackageListDto"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.ClientPackageListVo">
+        SELECT
+        ccp.pack_id as packId,
+        ccp.pack_name as packName,
+        ccp.pack_type as packType,
+        ccp.wireless_type as wirelessType,
+        ccp.standard,
+        ccp.guiding_price as guidingPrice,
+        ccp.start_time as startTime,
+        ccp.end_time as endTime,
+        ccp.pack_content as packContent,
+        ccp.create_time as createTime,
+        ccp.update_time as updateTime,
+        cac.agent_price as agentPrice,
+        cac.sale_price as salePrice,
+        cac.discount,
+        cac.on_sale as onSale,
+        cac.id as agentConfigId
+        FROM
+        client_package ccp
+        LEFT JOIN client_package_agent_config cac ON ccp.pack_id = cac.pack_id
+        <where>
+            <if test="packType != null">
+                and ccp.pack_type = #{packType}
+            </if>
+            and cac.ent_id = #{serviceProviderId}
+            and cac.on_sale = 1
+            and ccp.deleted = 0
+            and cac.deleted = 0
+        </where>
+        <choose>
+            <when test="packType == 4 or packType == 5 or packType == 6 ">
+                clientOrder by cac.sort ASC,cac.sale_price DESC
+            </when>
+            <otherwise>
+                clientOrder by cac.sale_price DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="getFunctionRuleByPackId" parameterType="long"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.PackageFunctionRuleVO">
+        SELECT cfr.rule_id as ruleId,
+               cfr.pack_id as packId,
+               cfr.valid_duration as validDuration,
+               cfr.valid_duration_unit as validDurationUnit,
+               cfr.calculate_by_month as calculateByMonth,
+               cfr.param,
+               cfr.valid_type as validType,
+               cfr.prime_price as primePrice,
+               cfr.remark,
+               cfp.func_id as funcId
+        FROM client_package ccp
+                 LEFT JOIN client_package_function cfp ON cfp.pack_id = ccp.pack_id
+                 LEFT JOIN client_package_function_rule cfr ON cfr.rule_id = cfp.rule_id
+        where ccp.pack_id = #{packId}
+          and ccp.deleted = 0
+    </select>
+
+    <select id="selectCustomPackageByConditions"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.ClientPackage">
+        SELECT
+        ccp.pack_id as packId,
+        ccp.pack_name as packName,
+        ccp.pack_type as packType,
+        ccp.wireless_type as wirelessType,
+        ccp.standard,
+        ccp.guiding_price as guidingPrice,
+        ccp.start_time as startTime,
+        ccp.end_time as endTime,
+        ccp.pack_content as packContent,
+        ccp.prime_price as primePrice,
+        ccp.create_time as createTime,
+        ccp.update_time as updateTime
+        FROM
+        client_package ccp
+        JOIN client_package_agent_config cac ON cac.pack_id = ccp.pack_id
+        <where>
+            <if test="packType!=null and packType!=''">
+                and ccp.pack_type = #{packType}
+            </if>
+            <if test="packName!=null and packName!=''">
+                and ccp.pack_name like CONCAT('%',#{packName},'%')
+            </if>
+            <if test="serviceProviderId!=null">
+                and cac.ent_id=#{serviceProviderId}
+            </if>
+            <if test="onSale!=null">
+                and cac.on_sale=#{onSale}
+            </if>
+             and ccp.deleted = 0 and cac.deleted = 0
+        </where>
+    </select>
+
+</mapper>

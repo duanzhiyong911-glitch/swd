@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.DeviceWaitRenewalDetailMapper">
+
+
+    <insert id="insertBatch">
+        insert into t_device_wait_renewal_detail
+        (ent_id,imei,type,statistical_date,create_time)
+        values
+        <foreach collection="waitRenewalDetailList" separator="," item="detail">
+            (#{detail.entId},#{detail.imei},#{detail.type},#{detail.statisticalDate},#{detail.createTime})
+        </foreach>
+    </insert>
+</mapper>

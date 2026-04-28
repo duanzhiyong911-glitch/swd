@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.MachineFunctionDao">
+
+    <insert id="insertMachineFunctionRelated">
+        INSERT INTO
+        t_machine_function_related (function_id,machine_type_id)
+        VALUES
+        <foreach collection="list" item="obj" index="index" separator=",">
+            (#{obj.functionId}, #{obj.machineTypeId})
+        </foreach>
+    </insert>
+    <delete id="deleteMachineFunctionByMachineTypeId">
+        delete from t_machine_function_related where machine_type_id = #{machineTypeId}
+    </delete>
+    <select id="selectFunctionRelated" resultType="java.lang.Long">
+        select function_id from t_machine_function_related where machine_type_id = #{machineTypeId}
+    </select>
+    <select id="selectMachineFunction" resultType="com.swd.ljdw.device.entity.dto.res.MachineFunctionResDto">
+        select id as functionId,function_parent_id,function_name,function_name_transcode from t_machine_function
+        <if test="functionIdList != null">
+            <where>
+                id in
+                <foreach collection="functionIdList" item="id" separator="," open="(" close=")">
+                    #{id}
+                </foreach>
+            </where>
+        </if>
+    </select>
+
+    <select id="getAllMachineTypeByFunctionId" resultType="java.lang.Integer">
+        select machine_type_id from t_machine_function_related where function_id = #{functionId}
+    </select>
+
+    <select id="getChannelConfigByMachineTypeIdAndFunctionIds" resultType="java.lang.Integer">
+        SELECT function_id
+        FROM t_machine_function_related
+        WHERE machine_type_id = #{machineTypeId}
+        AND function_id IN
+        <foreach collection="functionIds" item="functionId" open="(" close=")" separator=",">
+            #{functionId}
+        </foreach>
+        limit 1
+    </select>
+
+
+    <select id="getChannelConfigByMachineTypeIdsAndFunctionIds"
+            resultType="com.swd.ljdw.api.pojo.device.VideoChannelFunctionIdRes">
+        SELECT MIN(function_id) as functionId,
+               machine_type_id as machineTypeId
+        FROM t_machine_function_related
+        WHERE machine_type_id IN
+        <foreach collection="machineTypeIds" item="machineTypeId" open="(" close=")" separator=",">
+            #{machineTypeId}
+        </foreach>
+        AND function_id IN
+        <foreach collection="functionIds" item="functionId" open="(" close=")" separator=",">
+            #{functionId}
+        </foreach>
+        GROUP BY machine_type_id
+    </select>
+
+</mapper>

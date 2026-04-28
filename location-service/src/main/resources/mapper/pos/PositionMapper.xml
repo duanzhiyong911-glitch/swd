@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.location.mapper.pos.PositionDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		imei,pointType,lon,lat,altitude,speed,dir,status,alarm,stopTime,signalMile,exData,remark,
+		date_format(pointDt,'%Y-%m-%d %H:%i:%s') as pointDt
+	</sql>
+
+	<sql id="Base_Column_List_tmp">
+		imei,pointType,lon,lat,altitude,speed,dir,status,alarm,stopTime,signalMile,exData,remark,pointDt as pointDtTmp,
+		date_format(pointDt,'%Y-%m-%d %H:%i:%s') as pointDt
+	</sql>
+
+	<!-- 根据imei和时间查询 -->
+	<select id="getByImeiAndTime" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map" timeout="30">
+		select <include refid="Base_Column_List_tmp" /> from tPosition where imei=#{imei}
+		<if test="position == true">
+			and
+			(
+			exData like '%;t=%'
+			or
+			exData like '%;t1=%'
+			or
+			exData like '%;t2=%'
+			or
+			exData like '%;t3=%'
+			)
+		</if>
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		order by pointDtTmp asc
+		]]>
+	</select>
+
+	<!-- 根据imei和时间查询 最大查询size条 -->
+	<select id="getTopByImeiAndTime" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map" timeout="15">
+		select <include refid="Base_Column_List" /> from tPosition where imei=#{imei}
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime} order by pointDt asc
+		]]>
+		limit ${size}
+	</select>
+	
+	<select id="getExDataByImeiAndTime" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select <include refid="Base_Column_List" /> from tPosition where imei=#{imei}
+		<![CDATA[ and pointDt>=#{startTime} and pointDt <=#{endTime} ]]>
+		<if test="like != null"><![CDATA[ and exData like ${like} ]]> </if>
+		<if test="notLike != null"><![CDATA[ and exData not like ${notLike} ]]> </if>
+		order by pointDt asc
+	</select>
+	
+	<select id="getByImeisAndTime" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select <include refid="Base_Column_List" /> from tPosition where imei in(${imeis})
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime} order by pointDt asc
+		]]>
+	</select>
+
+	<select id="getByImeiTimeAndZone" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select 	imei,pointType,lon,lat,altitude,speed,dir,status,alarm,stopTime,signalMile,exData,remark,
+			date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d %H:%i:%s') as pointDt
+		from tPosition where imei = #{imei}
+		<![CDATA[
+			and pointDt>=#{startTime} and pointDt <=#{endTime} order by pointDt asc
+		]]>
+	</select>
+
+<!--	DATEADD(second,#{timeZoneSecond},pointDt) as pointDt,-->
+
+	<select id="queryByParam" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select <include refid="Base_Column_List" />
+		from tPosition
+		where 1=1
+		<if test="imeiList != null and imeiList.size() > 0">
+			<foreach collection="imeiList" item="imei" open="and imei in (" separator="," close=")">
+				#{imei}
+			</foreach>
+		</if>
+		<if test="startTime != null and endTime != null">
+			<![CDATA[and pointDt>=#{startTime} and pointDt <=#{endTime}]]>
+		</if>
+		order by pointDt asc
+	</select>
+
+	<!-- 超速详情 -->
+	<select id="getOverSpeedDetail" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select <include refid="Base_Column_List" /> from tPosition where imei=#{imei}
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime} and alarm like '%5,%'
+		]]>
+		order by pointDt limit #{rowIndex},${rowCount}
+	</select>
+
+	<!-- 超速详情总数 -->
+	<select id="getOverSpeedDetailCount" resultType="Integer" parameterType="map">
+		select count(*) from tPosition where imei=#{imei} 
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime} and alarm like '%5,%'
+		]]>
+	</select>
+
+	<!-- 停车详情(停车时长大于3分钟) -->
+	<select id="getStopDetail" resultType="com.swd.ljdw.api.pojo.location.business.StopDetail" parameterType="map">
+		select stopTime,lon,lat,status,
+		date_format(pointDt,'%Y-%m-%d %H:%i:%s') as endTime, exData from tPosition where imei=#{imei} and stopTime>#{stopTime}
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		<if test="acc == true"><![CDATA[and status like '%:5%' ]]> </if>
+		<if test="acc == false"><![CDATA[and status not like '%:5%' ]]> </if>
+		order by pointDt limit #{rowIndex},${rowCount}
+	</select>
+
+	<!-- 停车详情总数(停车时长大于3分钟) -->
+	<select id="getStopDetailCount" resultType="Integer" parameterType="map">
+		select count(*) from tPosition where imei=#{imei} and stopTime>#{stopTime} 
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		<if test="acc == true"><![CDATA[and status like '%:5%' ]]> </if>
+		<if test="acc == false"><![CDATA[and status not like '%:5%' ]]> </if>
+	</select>
+	
+	<!-- 按天统计 -->
+	<!-- 里程统计,无法进行数据的过滤，获取原始数据通过代码处理 -->
+	<select id="mileageStaByDay" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select pointDt as day,sum(signalMile) as mileage from (
+			select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as pointDt,signalMile
+			from tPosition where imei=#{imei} and signalMile>0
+			<![CDATA[
+			and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+		) t group by pointDt
+	</select>
+
+	<!-- - 里程统计 - 按天- 处理时区 -->
+	<select id="mileageStaByDayAndTimeZone" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as day,signalMile as mileage
+		from tPosition where imei in (${imeis}) and signalMile>0
+			<![CDATA[
+						 and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+	</select>
+
+
+	<!-- 超速次数统计 -->
+	<select id="overSpeedCountStaByDay" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select pointDt as day,count(*) as overSpeedCount from 
+		(
+			select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as pointDt
+			 from tPosition where imei=#{imei} and alarm like '%5,%'  
+			<![CDATA[
+			and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+		) as t group by pointDt
+	</select>
+
+	<!-- 超速次数统计 -->
+	<select id="overSpeedStaByDayAndTimeZone" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as day
+		from tPosition where imei in (${imeis}) and alarm like '%5,%'
+			<![CDATA[
+						 and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+	</select>
+
+
+	<!-- 停车次数统计 -->
+	<select id="stopCountStaByDay" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select pointDt as day,count(*) as stopCount from 
+		(
+			select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as pointDt
+			 from tPosition where imei = #{imei}  and stopTime>180
+			<![CDATA[
+			and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+		) as t group by pointDt
+	</select>
+
+	<!-- 时区-停车次数统计 -->
+	<select id="stopCountStaByDayAndTimeZone" resultType="com.swd.ljdw.api.pojo.location.mileage.MileageDaySta" parameterType="map">
+		select date_format(DATE_ADD(pointDt,interval #{timeZoneSecond} second),'%Y-%m-%d') as day
+		from tPosition where imei in (${imeis}) and stopTime>180
+			<![CDATA[
+						 and pointDt>=#{startTime} and pointDt <=#{endTime}
+			]]>
+	</select>
+	
+	
+	<!-- 统计总览 -->
+	<!-- 超速按照imei分组统计 -->
+	<select id="getOverSpeedGroupByImei" resultType="com.swd.ljdw.location.entity.dto.third.GroupByCarSta" parameterType="map">
+		select imei,count(*) as overSpeedCount from tPosition where imei in(${imeis}) and alarm like '%5,%'
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		group by imei
+	</select>
+	
+	<!-- 停車按照imei分组统计 -->
+	<select id="getStopGroupByImei" resultType="com.swd.ljdw.location.entity.dto.third.GroupByCarSta" parameterType="map">
+		select imei,count(*) as stopCount from tPosition where imei in(${imeis}) and stopTime>180
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		group by imei
+	</select>
+	
+	<!-- 里程按照imei分组统计 -->
+	<select id="getMileageGroupByImei" resultType="com.swd.ljdw.location.entity.dto.third.GroupByCarSta" parameterType="map">
+		select imei,sum(signalMile) as count from tPosition where imei in(${imeis}) and signalMile>0 
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		group by imei
+	</select>
+
+	<delete id="deleteByImei" parameterType="String">
+		delete from tPosition where imei=#{imei}
+	</delete>
+	
+	<!-- 获取最后一个有轨迹的点-->
+	<select id="getLastHourPositionByImei" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+	select <include refid="Base_Column_List" /> from tPosition  where imei =#{imei} and signalMile > 0 order by pointDt desc  limit 1
+	</select>
+	
+	<!-- 获取特定时间的某一个点 -->
+	<select id="getCertainTimePosition" resultType="com.swd.ljdw.location.entity.po.Position" parameterType="map">
+		select
+		<include refid="Base_Column_List_tmp"/>
+		from tPosition
+		where imei = #{imei}
+		<![CDATA[and pointDt < #{endTime}]]>
+		order by pointDtTmp desc limit #{pageSize}
+	</select>
+
+	<select id="getByMapWithTimeOut5" resultType="com.swd.ljdw.location.entity.po.Position" timeout="5">
+		select <include refid="Base_Column_List" /> from tPosition where imei in(${imeis})
+			and pointDt between #{startTime} and #{endTime}
+			order by pointDt asc
+	</select>
+
+	<select id="getAllCount" resultType="java.lang.Integer" timeout="1">
+		select count(*) from tPosition 
+	</select>
+	<select id="getOverSpeedCountByImei" resultType="java.lang.Integer">
+		select COUNT(*) from tPosition  where imei in(${imeis}) and alarm like '%5,%'
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+	</select>
+	<!--按小时分组统计-->
+	<select id="getOverSpeedByImei" resultType="com.swd.ljdw.location.entity.dto.third.GroupCarDto" parameterType="map">
+		SELECT count(*) as 'speeds', createTime from (
+			 select CONCAT(#{appendTime},DATE_FORMAT(pointDt,'%k'),':00:00' )  as 'createTime'
+			 from tPosition
+			 where imei = #{imei} and alarm like '%5,%'
+		<![CDATA[
+			   and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		 ) tmp GROUP BY createTime
+	</select>
+
+	<insert id="insertBatch" parameterType="map" >
+		insert INTO tPosition(		imei,pointDt,pointType,lon,lat,altitude,speed,dir,status,alarm,stopTime,signalMile,statFlag,exData,remark) values
+		<foreach collection="list" item="pos" separator=",">
+			(#{pos.imei},#{pos.pointDt},#{pos.pointType},#{pos.lon},#{pos.lat},#{pos.altitude},#{pos.speed},
+			#{pos.dir},#{pos.status},#{pos.alarm},#{pos.stopTime},#{pos.signalMile},#{pos.statFlag},#{pos.exData},#{pos.remark})
+		</foreach>
+		on duplicate key update
+		pointType = values(pointType),
+		lon = values(lon),
+		lat = values(lat),
+		altitude = values(altitude),
+		speed = values(speed),
+		dir = values(dir),
+		status = values(status),
+		alarm = values(alarm),
+		stopTime = values(stopTime),
+		signalMile = values(signalMile),
+		statFlag = values(statFlag),
+		exData = values(exData),
+		remark = values(remark)
+	</insert>
+</mapper>

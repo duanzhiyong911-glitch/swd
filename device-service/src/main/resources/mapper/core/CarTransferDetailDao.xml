@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarTransferDetailDao">
+
+    <sql id="Base_Column_List">
+        tranferId, imei, machineTypeId, machineTypeName, machineName,orginUserId, orginUserName, orginName
+    </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.po.CarTransferDetail">
+        insert into  tCarTransferDetail(tranferId,imei,machineTypeId,machineTypeName, machineName, orginUserId,orginUserName)
+        values (#{tranferId},#{imei},#{machineTypeId},#{machineTypeName}, #{machineName}, #{orginUserId}, #{orginUserName})
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert into  tCarTransferDetail(transferId,imei,machineTypeId,machineTypeName, machineName, originEntId, originEntName, originAdminId, originAdminName)values
+        <foreach collection="list" item="item" separator="," >
+            (#{item.transferId},#{item.imei},#{item.machineTypeId},#{item.machineTypeName}, #{item.machineName}, #{item.originEntId}, #{item.originEntName}, #{item.originAdminId}, #{item.originAdminName})
+        </foreach>
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.device.entity.po.CarTransferDetail">
+        select <include refid="Base_Column_List" /> from tCarTransferDetail where tranferId = #{tranferId}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tCarTransferDetail
+        <where>
+            <if test="tranferId != null">and tranferId = #{tranferId}</if>
+            <if test="machineTypeId != null">and machineTypeId = #{machineTypeId}</if>
+            <if test="orginUserId != null">and orginUserId = #{orginUserId}</if>
+            <if test="machineTypeName != null">and machineTypeName like CONCAT('%' , #{machineTypeName} , '%')</if>
+            <if test="machineName != null and machineName !=''">and machineName like CONCAT('%' , #{machineName} , '%')</if>
+            <if test="imei != null and imei !=''">and imei like CONCAT('%' , #{imei} , '%')</if>
+<!--            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>-->
+<!--            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>-->
+        </where>
+    </select>
+    <select id="getList" resultType="com.swd.ljdw.device.entity.po.CarTransferDetail">
+        select transferId,
+               imei,
+               machineTypeId,
+               machineTypeName,
+               machineName,
+               originEntId,
+               originEntName,
+               originAdminId,
+               originAdminName
+        from tcartransferdetail
+        where transferId = #{param.transferId}
+        <if test="param.imei != null and param.imei != ''">and imei like CONCAT('%', #{param.imei}, '%')</if>
+        <if test="param.machineTypeId != null">and machineTypeId = #{param.machineTypeId}</if>
+        <if test="param.originEntId != null">and originEntId = #{param.originEntId}</if>
+        <if test="param.machineName != null and param.machineName != ''">and machineName like CONCAT('%', #{param.machineName}, '%')</if>
+    </select>
+
+    <!--
+      <delete id="deleteById" parameterType="Long">
+           delete from tCarTransferDetail where tranferId = #{tranferId}
+     </delete>
+   -->
+    <delete id="removeByIds">
+        delete from tCarTransferDetail where tranferId in
+        <foreach item="tranferId" collection="array" open="(" separator="," close=")">
+          #{tranferId}
+        </foreach>
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.po.CarTransferDetail">
+        update tCarTransferDetail
+        <set>
+           <if test="machineName != null and machineName !=''">machineName = #{machineName},</if>
+           <if test="machineTypeName != null">machineTypeName = #{machineTypeName},</if>
+           <if test="orginUserName != null">orginUserName = #{orginUserName},</if>
+        </set>
+        where tranferId = #{tranferId}
+    </update>
+
+</mapper>

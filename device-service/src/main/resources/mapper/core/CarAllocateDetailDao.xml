@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarAllocateDetailDao">
+    <insert id="insertBatch">
+        insert into t_car_allocate_detail(allocate_id, imei, machine_type_id, machine_type_name, machine_name, origin_dept_id, origin_dept_name)
+        values
+        <foreach collection="list" item="item" separator="," >
+            (#{item.allocateId}, #{item.imei}, #{item.machineTypeId}, #{item.machineTypeName}, #{item.machineName}, #{item.originDeptId}, #{item.originDeptName})
+        </foreach>
+    </insert>
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.dto.res.CarAllocateDetailDto">
+        select allocate_id, imei, machine_type_id, machine_type_name, machine_name, origin_dept_id, origin_dept_name
+        from t_car_allocate_detail
+        where allocate_id = #{param.allocateId}
+        <if test="param.imei != null and param.imei != ''">and imei = #{param.imei}</if>
+        <if test="param.machineTypeId != null">and machine_type_id = #{param.machineTypeId}</if>
+        <if test="param.originDeptId != null">and origin_dept_id = #{param.originDeptId}</if>
+        <if test="param.machineName != null and param.machineName != ''">and machine_name = #{param.machineName}</if>
+    </select>
+</mapper>

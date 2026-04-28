@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.sharding.VideoMachineAlarmLogDao">
+
+    <resultMap id="videoMachineAlarmLogEntityRM" type="com.swd.ljdw.alarm.entity.po.VideoMachineAlarmLog">
+        <result property="carId" column="car_id"/>
+        <result property="alarmId" column="alarm_id"/>
+        <result property="operator" column="operator"/>
+        <result property="logType" column="log_type"/>
+        <result property="content" column="content"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <insert id="add" parameterType="com.swd.ljdw.alarm.entity.po.VideoMachineAlarmLog">
+        insert into t_video_machine_alarm_log (car_id, alarm_id, operator, log_type, content, create_time)
+        values (#{carId}, #{alarmId}, #{operator}, #{logType}, #{content}, #{createTime})
+    </insert>
+
+    <select id="getByCarIdAndAlarmId" resultMap="videoMachineAlarmLogEntityRM">
+        select car_id, alarm_id, operator, log_type, content, create_time from t_video_machine_alarm_log
+        where car_id = #{carId} and alarm_id = #{alarmId}
+        order by create_time desc
+    </select>
+
+    <select id="getByCarIdAndAlarmIdAndLogType" resultMap="videoMachineAlarmLogEntityRM">
+        select car_id, alarm_id, operator, log_type, content, create_time from t_video_machine_alarm_log
+        where car_id = #{carId} and alarm_id = #{alarmId}
+        <if test="log_type!=null">
+            and log_type = #{logType}
+        </if>
+    </select>
+
+    <select id="getLastHandleByCarIdAndAlarmId" resultMap="videoMachineAlarmLogEntityRM">
+        select car_id, alarm_id, operator, log_type, content, create_time from t_video_machine_alarm_log
+        where car_id = #{carId} and alarm_id = #{alarmId} and log_type = 6
+        order by create_time desc
+        limit 1
+    </select>
+
+    <insert id="batchInsert">
+        insert into t_video_machine_alarm_log(car_id, alarm_id, operator, log_type, content, create_time)
+        values
+        <foreach collection="entities" item="item" open="(" close=")" separator="),(">
+            #{item.carId}, #{item.alarmId}, #{item.operator}, #{item.logType}, #{item.content}, #{item.createTime}
+        </foreach>
+    </insert>
+
+</mapper>

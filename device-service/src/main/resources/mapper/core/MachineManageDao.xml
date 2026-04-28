@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.MachineManageDao">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id,
+        machineName,
+        imageUrl,
+        agreement,
+        server,
+        remark,
+        sort,
+        createTime,
+        updateTime
+    </sql>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Device_Column_List">
+        id,
+        machine_name as machineName,
+        image_url as imageUrl,
+        agreement,
+        server,
+        remark,
+        sort,
+        create_time as createTime,
+        update_time as updateTime
+    </sql>
+
+    <insert id="addMachineManage" parameterType="com.swd.ljdw.device.entity.dto.MachineManageDto">
+        insert into tMachineManage(machine_name, image_url, agreement, server, remark, sort, create_time, update_time)
+        values(#{machineName}, #{imageUrl}, #{agreement}, #{server}, #{remark}, #{sort}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="getById" resultType="com.swd.ljdw.device.entity.po.MachineManage">
+        select <include refid="Base_Device_Column_List" /> from tMachineManage where id = #{id}
+    </select>
+
+    <update id="updateMachineManage" parameterType="com.swd.ljdw.device.entity.po.MachineManage">
+        update tMachineManage
+        <set>
+            <if test="machineName != null">
+                machine_name = #{machineName},
+            </if>
+            <if test="imageUrl != null">
+                image_url = #{imageUrl},
+            </if>
+            <if test="agreement != null">
+                agreement = #{agreement},
+            </if>
+            <if test="server != null">
+                server = #{server},
+            </if>
+            <if test="remark != null">
+                remark = #{remark},
+            </if>
+            <if test="sort != null">
+                sort = #{sort},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <select id="countAll" parameterType="map" resultType="Integer">
+        select count(*) from tMachineManage
+        <where>
+            <if test="machineName != null">
+                and machine_name like CONCAT('%' , #{machineName} , '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="getAll" parameterType="map" resultType="com.swd.ljdw.device.entity.po.MachineManage">
+        select <include refid="Base_Device_Column_List" />
+        from tMachineManage
+        <where>
+            <if test="machineName != null">
+                and machine_name like CONCAT('%' , #{machineName} , '%')
+            </if>
+        </where>
+        order by sort asc, create_time desc
+        limit #{offset},${pageSize}
+    </select>
+
+    <delete id="deleteMachineManage" parameterType="Long">
+        delete from tMachineManage where id = #{id}
+    </delete>
+</mapper>

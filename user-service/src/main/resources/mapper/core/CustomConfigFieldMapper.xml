@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.CustomConfigFieldMapper">
+
+    <select id="getDefaultFieldConfigByDisplay" resultType="com.swd.ljdw.user.entity.pojo.CustomConfigField">
+        select
+        tccf.id,
+        tccf.field_id as fieldId,
+        tccf.field_name as fieldName,
+        tccf.field_name_trans_code as fieldNameTransCode,
+        tccf.field_desc as fieldDesc,
+        tccf.field_desc_trans_code as fieldDescTransCode,
+        tccf.value_example as valueExample,
+        tccf.value_example_trans_code as valueExampleTransCode,
+        tccf.icon_url as iconUrl,
+        tccf.pc_icon_url as pcIconUrl,
+        tccf.is_list_open_sensor as isListOpenSensor,
+        tccf.is_map_open_sensor as isMapOpenSensor,
+        tccfd.display_location as displayLocation
+        from
+        t_custom_config_field_display tccfd
+        left join t_custom_config_field tccf on
+        tccfd.field_id = tccf.field_id
+        <where>
+            <if test="displayList != null and displayList.size() > 0">
+                tccfd.display_location in
+                <foreach collection="displayList" item="item" open="(" close=")" separator=",">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        order by tccf.id asc
+    </select>
+</mapper>

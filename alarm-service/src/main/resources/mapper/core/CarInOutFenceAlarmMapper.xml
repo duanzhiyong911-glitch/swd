@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarInOutFenceAlarmMapper">
+
+    <sql id="Base_Column_List">
+        fkId, fkIdType,carFenceId, imei, duration,
+        date_format(inTime,'%Y-%m-%d %H:%i:%s') as inTime,
+        date_format(outTime,'%Y-%m-%d %H:%i:%s') as outTime
+    </sql>
+
+    <sql id="Base_Column_List_NO_CONVERT">
+        fkId, fkIdType,carFenceId, imei, inTime, outTime, duration
+    </sql>
+
+
+    <select id="findInterval" resultType="com.swd.ljdw.alarm.entity.po.CarInOutFenceAlarm"
+            parameterType="java.util.HashMap">
+        select <include refid="Base_Column_List"/>
+               from tCarInOutFenceAlarm
+        where fkId = #{fkId}
+        and fkIdType=#{fkIdType}
+          and (inTime between #{startTime} and #{endTime} or outTime between #{startTime} and #{endTime})
+        and carFenceId in (${carFenceIds})
+    </select>
+
+    <select id="countInOutFenceAlarms" resultType="java.lang.Long" parameterType="java.util.HashMap">
+        select count(*) from tCarInOutFenceAlarm
+        where fkId = #{fkId}
+        and fkIdType=#{fkIdType}
+          and (inTime between #{startTime} and #{endTime} or outTime between #{startTime} and #{endTime})
+        <if test="carFenceIds !=null and carFenceIds != ''">
+            and carFenceId in (${carFenceIds})
+        </if>
+        <if test="imei != null and imei != ''">
+            and imei = #{imei}
+        </if>
+        <if test="duration != null">
+            and duration >= #{duration}
+        </if>
+    </select>
+
+    <select id="findInOutFenceByPage" resultType="com.swd.ljdw.alarm.entity.po.CarInOutFenceAlarm">
+        select <include refid="Base_Column_List"/>
+        from tCarInOutFenceAlarm
+        where fkId = #{params.fkId}
+        and fkIdType=#{params.fkIdType}
+        and (inTime between #{params.startTime} and #{params.endTime} or outTime between #{params.startTime} and #{params.endTime})
+        <if test="params.carFenceIds !=null and params.carFenceIds != ''">
+            and carFenceId in (${params.carFenceIds})
+        </if>
+        <if test="params.imei != null and params.imei != ''">
+            and imei = #{params.imei}
+        </if>
+        <if test="params.duration != null">
+            and duration >= #{params.duration}
+        </if>
+        order by inTime desc
+    </select>
+
+    <select id="countCarFinanceInOutFenceAlarms" resultType="java.lang.Long" parameterType="java.util.HashMap">
+        select count(*) from tCarInOutFenceAlarm
+        where (inTime between #{startTime} and #{endTime} or outTime between #{startTime} and #{endTime})
+        and userId in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        <if test="carFenceIds !=null and carFenceIds != ''">
+            and carFenceId in (${carFenceIds})
+        </if>
+        <if test="imei != null and imei != ''">
+            and imei = #{imei}
+        </if>
+        <if test="duration != null">
+            and duration >= #{duration}
+        </if>
+    </select>
+
+    <select id="findCarFinanceInOutFenceByPage" resultType="com.swd.ljdw.alarm.entity.po.CarInOutFenceAlarm">
+        select <include refid="Base_Column_List"/>
+        from tCarInOutFenceAlarm
+        where (inTime between #{params.startTime} and #{params.endTime} or outTime between #{params.startTime} and #{params.endTime})
+        and userId in
+        <foreach collection="params.userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+        <if test="params.carFenceIds !=null and params.carFenceIds != ''">
+            and carFenceId in (${params.carFenceIds})
+        </if>
+        <if test="params.imei != null and params.imei != ''">
+            and imei = #{params.imei}
+        </if>
+        <if test="params.duration != null">
+            and duration >= #{params.duration}
+        </if>
+        order by inTime desc
+    </select>
+
+    <select id="findLastAlarm" resultType="com.swd.ljdw.alarm.entity.po.CarInOutFenceAlarm"
+            parameterType="java.util.HashMap">
+        select id, fkId, fkIdType, carFenceId, imei, inTime, outTime, duration
+        from tCarInOutFenceAlarm
+        where fkId=#{fkId}
+          and fkIdType=#{fkIdType}
+          and carFenceId=#{carFenceId}
+          and imei=#{imei}
+          and inTime &lt; #{inTime}
+        order by inTime desc limit 1
+    </select>
+
+    <insert id="batchSave" parameterType="java.util.List">
+        insert into tCarInOutFenceAlarm(fkId, fkIdType,carFenceId, imei, inTime, outTime, duration) values
+        <foreach collection="list" item="item" index="index" separator=",">
+            (#{item.fkId},#{item.fkIdType},#{item.carFenceId}, #{item.imei},
+            #{item.inTime}, #{item.outTime}, #{item.duration})
+        </foreach>
+    </insert>
+
+    <update id="batchUpdate" parameterType="java.util.List">
+        update tCarInOutFenceAlarm
+        <trim prefix="set" suffixOverrides=",">
+            <trim prefix="outTime =case" suffix="end,">
+                <foreach collection="list" item="item" index="index">
+                    when id=#{item.id}
+                    then #{item.outTime}
+                </foreach>
+            </trim>
+            <trim prefix="duration =case" suffix="end,">
+                <foreach collection="list" item="item" index="index">
+                    when id=#{item.id}
+                    then #{item.duration}
+                </foreach>
+            </trim>
+        </trim>
+        where id in
+        <foreach collection="list" item="item" index="index" separator="," open="(" close=")">
+            #{item.id}
+        </foreach>
+    </update>
+
+    <update id="updateExperienceAccountTime">
+        update tcarinoutfencealarm as t1 join tcarfencealarm as t2 on (t1.id BETWEEN #{startId} and #{endId}) and t1.id = t2.id - 7492183
+            set t1.inTime = t2.alarmTime,
+                t1.outTime = TIMESTAMPADD(SECOND, 1800, t2.alarmTime)
+        where t1.id BETWEEN #{startId} and #{endId}
+        and t1.carFenceId in (7,8,9)
+        and t1.imei in (
+            '969330009820101','969330009820102','969330009820103','969330009820104','969330009820105','969330009820106','969330009820107','969330009820201','969330009820202','969330009820203','969330009820204','969330009820205','969330009820206','969330009820207','969330009820301','969330009820302','969330009820303','969330009820304','969330009820305','969330009820306','969330009820307','969330009850101','969330009850102','969330009850103','969330009850104','969330009850105','969330009850106','969330009850107','969330009831101','969330009831102','969330009831103','969330009831104','969330009831105','969330009831106','969330009831107','969330009830101','969330009830102','969330009830103','969330009830104','969330009830105','969330009830106','969330009830107','969330009830201','969330009830202','969330009830203','969330009830204','969330009830205','969330009830206','969330009830207','969330009830301','969330009830302','969330009830303','969330009830304','969330009830305','969330009830306','969330009830307','969330009830401','969330009830402','969330009830403','969330009830404','969330009830405','969330009830406','969330009830407','969330009830501','969330009830502','969330009830503','969330009830504','969330009830505','969330009830506','969330009830507','969330009830901','969330009830902','969330009830903','969330009830904','969330009830905','969330009830906','969330009830907','969330009831001','969330009831002','969330009831003','969330009831004','969330009831005','969330009831006','969330009831007','969330009830601','969330009830602','969330009830603','969330009830604','969330009830605','969330009830606','969330009830607','969330009830701','969330009830702','969330009830703','969330009830704','969330009830705','969330009830706','969330009830707','969330009830801','969330009830802','969330009830803','969330009830804','969330009830805','969330009830806','969330009830807','969330009840901','969330009840902','969330009840903','969330009840904','969330009840905','969330009840906','969330009840907','969330009841101','969330009841102','969330009841103','969330009841104','969330009841105','969330009841106','969330009841107','969330009841201','969330009841202','969330009841203','969330009841204','969330009841205','969330009841206','969330009841207','969330009840101','969330009840102','969330009840103','969330009840104','969330009840105','969330009840106','969330009840107','969330009840201','969330009840202','969330009840203','969330009840204','969330009840205','969330009840206','969330009840207','969330009840401','969330009840402','969330009840403','969330009840404','969330009840405','969330009840406','969330009840407','969330009840501','969330009840502','969330009840503','969330009840504','969330009840505','969330009840506','969330009840507','969330009841501','969330009841502','969330009841503','969330009841504','969330009841505','969330009841506','969330009841507','969330009840301','969330009840302','969330009840303','969330009840304','969330009840305','969330009840306','969330009840307','969330009841301','969330009841302','969330009841303','969330009841304','969330009841305','969330009841306','969330009841307','969330009841401','969330009841402','969330009841403','969330009841404','969330009841405','969330009841406','969330009841407','969330009840601','969330009840602','969330009840603','969330009840604','969330009840605','969330009840606','969330009840607','969330009840701','969330009840702','969330009840703','969330009840704','969330009840705','969330009840706','969330009840707','969330009840801','969330009840802','969330009840803','969330009840804','969330009840805','969330009840806','969330009840807','969330009810101','969330009810102','969330009810103','969330009810104','969330009810105','969330009810106','969330009810107','969330009810201','969330009810202','969330009810203','969330009810204','969330009810205','969330009810206','969330009810207','969330009810301','969330009810302','969330009810303','969330009810304','969330009810305','969330009810306','969330009810307','969330009810401','969330009810402','969330009810403','969330009810404','969330009810405','969330009810406','969330009810407','969330009810501','969330009810502','969330009810503','969330009810504','969330009810505','969330009810506','969330009810507'
+            )
+    </update>
+
+    <select id="findInOutFenceByPageAndImeiList" resultType="com.swd.ljdw.alarm.entity.po.CarInOutFenceAlarm">
+        select <include refid="Base_Column_List"/>
+        from tCarInOutFenceAlarm
+        where fkId = #{params.fkId}
+        and fkIdType = #{params.fkIdType}
+        and (inTime between #{params.startTime} and #{params.endTime} or outTime between #{params.startTime} and #{params.endTime})
+        <if test="params.carFenceIds !=null and params.carFenceIds != ''">
+            and carFenceId in (${params.carFenceIds})
+        </if>
+        <if test="params.imeiList != null and params.imeiList != ''">
+            and imei in (${params.imeiList})
+        </if>
+        <if test="params.duration != null">
+            and duration >= #{params.duration}
+        </if>
+        order by inTime desc
+    </select>
+    <select id="getCarInOutFenceAlarms" resultType="com.swd.ljdw.alarm.entity.dto.res.BoundCarInOutFenceAlarm">
+        select <include refid="Base_Column_List"/>
+        from tCarInOutFenceAlarm
+
+        <where>
+            <if test="params.carFenceId != null">
+                and carFenceId = #{params.carFenceId}
+            </if>
+            <if test="params.startTime != null and params.endTime != null">
+                and inTime between #{params.startTime} and #{params.endTime}
+            </if>
+        </where>
+    </select>
+    <select id="getBatchCarInOutFenceAlarms"
+            resultType="com.swd.ljdw.alarm.entity.dto.res.BoundCarInOutFenceAlarm">
+        select
+        <include refid="Base_Column_List"/>
+        from tCarInOutFenceAlarm
+        <where>
+            <if test="params.carFenceIds != null and params.carFenceIds.size() > 0">
+                and carFenceId in
+                <foreach collection="params.carFenceIds" item="carFenceId" separator="," open="(" close=")">
+                    #{carFenceId}
+                </foreach>
+            </if>
+            <if test="params.startTime != null and params.endTime != null">
+                and inTime between #{params.startTime} and #{params.endTime}
+            </if>
+        </where>
+    </select>
+
+</mapper>

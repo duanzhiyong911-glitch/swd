@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.SaasProfitSharingDetailMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.user.entity.po.SaasProfitSharingDetail">
+        <id column="id" property="id"/>
+        <result column="profit_no" property="profitNo"/>
+        <result column="order_id" property="orderId"/>
+        <result column="ent_id" property="entId"/>
+        <result column="ent_name" property="entName"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="amount" property="amount"/>
+        <result column="currency" property="currency"/>
+        <result column="status" property="status"/>
+        <result column="imei" property="imei"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="getList" resultType="com.swd.ljdw.user.entity.vo.SaasProfitSharingDetailListVO">
+        select
+            psd.id,
+            psd.profit_no as profitNo,
+            psd.ent_id as entId,
+            psd.ent_name as entName,
+            psd.amount as profitAmount,
+            psd.currency as currency,
+            psd.status as status,
+            psd.create_time as createTime,
+            o.bus_trade_no as busTradeNo,
+            o.pay_user_belong_ent_name as payUserBelongEntName,
+            o.amount as orderAmount
+        from t_saas_profit_sharing_detail psd
+            left join t_saas_order o on o.order_id = psd.order_id
+        <where>
+            <if test="profitNo != null and profitNo != ''">
+                and psd.profit_no like CONCAT('%', #{profitNo} ,'%')
+            </if>
+            <if test="busTradeNo != null and busTradeNo != ''">
+                and o.bus_trade_no like CONCAT('%', #{busTradeNo} ,'%')
+            </if>
+            <if test="status != null">
+                and psd.status = #{status}
+            </if>
+            <if test="startTime != null and endTime != null">
+                and psd.create_time between #{startTime} and #{endTime}
+            </if>
+        </where>
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="getProfitSharingDetailList"
+            resultType="com.swd.ljdw.user.entity.vo.SaasProfitSharingDetailListVO">
+        select
+            psd.id,
+            psd.profit_no as profitNo,
+            psd.ent_id as entId,
+            psd.ent_name as entName,
+            psd.amount as profitAmount,
+            psd.currency as currency,
+            psd.status as status,
+            psd.create_time as createTime,
+            psd.order_id
+        from t_saas_profit_sharing_detail psd
+        <where>
+            psd.ent_id = #{queryDTO.entId}
+            <if test="queryDTO.profitNo != null and queryDTO.profitNo != ''">
+                and psd.profit_no = #{queryDTO.profitNo}
+            </if>
+            <if test="queryDTO.status != null">
+                and psd.status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.startTime != null and queryDTO.endTime != null">
+                and psd.create_time between #{queryDTO.startTime} and #{queryDTO.endTime}
+            </if>
+            <if test="orderIdList != null and orderIdList.size() > 0">
+                and psd.order_id in (
+                    <foreach collection="orderIdList" item="orderId" separator=",">
+                        #{orderId}
+                    </foreach>
+                )
+            </if>
+        </where>
+        order by psd.create_time desc
+    </select>
+
+    <select id="getCalcAmountTmp" resultType="com.swd.ljdw.user.entity.vo.SaasProfitCalcAmountAndOrderIdVO">
+        select psd.amount as calcAmount,
+        psd.order_id as orderId
+        from t_saas_profit_sharing_detail psd
+        <where>
+            psd.ent_id = #{queryDTO.entId}
+            <if test="queryDTO.profitNo != null and queryDTO.profitNo != ''">
+                and psd.profit_no = #{queryDTO.profitNo}
+            </if>
+            <if test="queryDTO.status != null">
+                and psd.status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.startTime != null and queryDTO.endTime != null">
+                and psd.create_time between #{queryDTO.startTime} and #{queryDTO.endTime}
+            </if>
+            <if test="orderIdList != null and orderIdList.size() > 0">
+                and psd.order_id in (
+                    <foreach collection="orderIdList" item="orderId" separator=",">
+                        #{orderId}
+                    </foreach>
+                )
+            </if>
+        </where>
+    </select>
+
+
+</mapper>

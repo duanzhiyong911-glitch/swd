@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.general.mapper.core.AppPushConfigDao">
+
+    <insert id="insert" parameterType="com.swd.ljdw.general.entity.pojo.AppPushConfig">
+        INSERT INTO t_app_push_config
+        (app_name, client_type, push_type, team_id, key_id, cer_path, password, topic, update_time, create_time)
+        VALUES (#{config.appName}, #{config.clientType}, #{config.pushType}, #{config.teamId}, #{config.keyId},
+                #{config.cerPath}, #{config.password}, #{config.topic}, #{config.updateTime}, #{config.createTime})
+    </insert>
+    <update id="updateById">
+        UPDATE t_app_push_config
+        SET
+        <trim suffixOverrides=",">
+            <if test="config.appName!=null and config.appName!=''">app_name=#{config.appName},</if>
+            <if test="config.clientType!=null and config.clientType!=''">client_type=#{config.clientType},</if>
+            <if test="config.pushType!=null and config.pushType!=''">push_type=#{config.pushType},</if>
+            <if test="config.teamId!=null and config.teamId!=''">team_id=#{config.teamId},</if>
+            <if test="config.keyId!=null and config.keyId!=''">key_id=#{config.keyId},</if>
+            <if test="config.cerPath!=null and config.cerPath!=''">cer_path=#{config.cerPath},</if>
+            <if test="config.password!=null and config.password!=''">password=#{config.password},</if>
+            <if test="config.topic!=null and config.topic!=''">topic=#{config.topic},</if>
+            <if test="config.updateTime!=null">update_time=#{config.updateTime},</if>
+            <if test="config.createTime!=null">create_time=#{config.createTime}</if>
+        </trim>
+        WHERE id = #{config.id}
+    </update>
+    <select id="selectByType" resultType="com.swd.ljdw.general.entity.pojo.AppPushConfig">
+        select tapc.id          as id,
+               tapc.app_name    as appName,
+               tapc.client_type as clientType,
+               tapc.push_type   as pushType,
+               tapc.team_id     as teamId,
+               tapc.key_id      as keyId,
+               tapc.cer_path    as cerPath,
+               tapc.password    as password,
+               tapc.topic       as topic,
+               tapc.update_time as updateTime,
+               tapc.create_time as createTime
+        from t_app_push_config tapc
+        where tapc.client_type = #{clientType}
+          and tapc.push_type = #{pushType}
+    </select>
+
+    <select id="getAppPushConfigByType" resultType="com.swd.ljdw.general.entity.pojo.AppPushConfig">
+        select tapc.app_name    as appName,
+               tapc.client_type as clientType,
+               tapc.push_type   as pushType,
+               tapc.team_id     as teamId,
+               tapc.key_id      as keyId,
+               tapc.cer_path    as cerPath,
+               tapc.password    as password,
+               tapc.topic       as topic
+        from t_app_push_config tapc
+        where tapc.push_type = #{pushType}
+    </select>
+    <select id="getAppPushClientTypeByPushTypeNotIncludedDefault" resultType="java.lang.String">
+        select tapc.client_type
+        from t_app_push_config tapc
+        where tapc.push_type = #{pushType}
+          and tapc.client_type not in ('defaultName')
+    </select>
+    <select id="selectOnePushConfigByType" resultType="com.swd.ljdw.general.entity.pojo.AppPushConfig">
+        select tapc.app_name    as appName,
+               tapc.client_type as clientType,
+               tapc.push_type   as pushType,
+               tapc.team_id     as teamId,
+               tapc.key_id      as keyId,
+               tapc.cer_path    as cerPath,
+               tapc.password    as password,
+               tapc.topic       as topic
+        from t_app_push_config tapc
+        where tapc.client_type = #{clientType}
+          and tapc.push_type = #{pushType}
+    </select>
+    <select id="getAppPushTopic" resultType="com.swd.ljdw.general.entity.pojo.AppPushConfig">
+        select tap.app_name    as appName,
+               tap.topic       as topic,
+               tap.client_type as clientType,
+               tap.push_type   as pushType,
+               tap.team_id     as teamId,
+               tap.key_id      as keyId,
+               tap.cer_path    as cerPath,
+               tap.password    as password,
+               tap.update_time as updateTime,
+               tap.create_time as createTime
+        from t_app_push_config tap
+        where tap.client_type = #{clientType}
+          and tap.push_type = #{pushType}
+    </select>
+</mapper>

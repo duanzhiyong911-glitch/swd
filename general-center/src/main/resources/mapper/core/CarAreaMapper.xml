@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.general.mapper.core.CarAreaMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        imei, width, scale
+    </sql>
+
+    <select id="getByImei" resultType="com.swd.ljdw.general.entity.api.hagao.HaGaoCarArea">
+        select <include refid="Base_Column_List" /> from tCarArea where imei = #{imei}
+    </select>
+
+    <update id="update" parameterType="com.swd.ljdw.general.entity.api.hagao.HaGaoCarAreaDto">
+        update tCarArea
+        <set>
+            <if test="width != null">
+                width = #{width},
+            </if>
+            <if test="scale != null">
+                scale = #{scale},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+        </set>
+        where imei = #{imei}
+    </update>
+
+    <insert id="add" parameterType="com.swd.ljdw.general.entity.api.hagao.HaGaoCarAreaDto">
+        insert into tCarArea(imei, width, scale, create_time, update_time)
+        values(#{imei}, #{width}, #{scale}, #{createTime}, #{updateTime})
+    </insert>
+</mapper>

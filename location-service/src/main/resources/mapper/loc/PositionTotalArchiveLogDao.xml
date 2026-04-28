@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.location.mapper.loc.PositionTotalArchiveLogDao">
+
+    <sql id="Base_Column_List">
+        carId, imei, mileages, speeds, stops,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime
+    </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.location.entity.po.PositionTotalArchiveLog">
+        insert into tPositionTotalArchiveLog(carId, imei, mileages, speeds, stops, createTime, updateTime)
+        values (#{carId}, #{imei}, #{mileages}, #{speeds}, #{stops}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.swd.ljdw.location.entity.po.PositionTotalArchiveLog">
+        update tPositionTotalArchiveLog
+        <set>
+            <if test="mileages != null">mileages = #{mileages},</if>
+            <if test="speeds != null">speeds = #{speeds},</if>
+            <if test="stops != null">stops = #{stops},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+        </set>
+        where imei = #{imei}
+    </update>
+
+    <select id="getByImei" parameterType="java.lang.String" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchiveLog">
+        select <include refid="Base_Column_List" /> from tPositionTotalArchiveLog where imei = #{imei}
+    </select>
+
+    <select id="getCount" resultType="Integer">
+        select count(*) from tPositionTotalArchiveLog
+        where imei = #{imei}
+    </select>
+
+    <select id="getList" parameterType="map" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchiveLog">
+        select <include refid="Base_Column_List" />
+        from tPositionTotalArchiveLog
+        where imei = #{imei}
+        limit #{offset}, #{pageSize}
+    </select>
+</mapper>

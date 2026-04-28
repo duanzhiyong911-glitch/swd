@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.UserCarAlarmSwitchMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		fkIdType,fkId,type,isOpen,isPcOpen
+	</sql>
+	
+	<sql id="Base_Column_List_Switch">
+		fkIdType,fkId,type,isOpen,emailOpen,financeOpen,isPcOpen
+	</sql>
+	
+	<!-- 根据车辆Id查询 -->
+	<select id="getByUser" resultType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch" parameterType="map">
+		select <include refid="Base_Column_List_Switch" /> from tUserCarAlarmSwitch where fkIdType=#{fkIdType} and fkId=#{fkId}
+	</select>
+
+	<select id="getVideoByUser" resultType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch" parameterType="map">
+		select fkIdType,fkId,type,isOpen,emailOpen,financeOpen,isToastOpen,isToastVoiceOpen,isAlarmOpen,isVoiceOpen from tUserCarAlarmSwitch
+		where fkIdType=#{fkIdType}
+		  and fkId=#{fkId}
+		  and `type` in
+		  <foreach collection="types" item="item" open="(" close=")" separator=",">
+			  #{item}
+		  </foreach>
+	</select>
+	
+	<!-- 根据车辆Id和类型查询 -->
+	<select id="getByFkIdAndType" resultType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch" parameterType="map">
+		select <include refid="Base_Column_List" /> from tUserCarAlarmSwitch where fkIdType=#{fkIdType} and fkId=#{fkId} and type=#{type}
+	</select>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+		insert into tUserCarAlarmSwitch(fkIdType,fkId,type,isOpen)
+		values (#{fkIdType},#{fkId},#{type},#{isOpen})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+		update tUserCarAlarmSwitch set isOpen=#{userCarAlarmSwitch.isOpen} where fkIdType=#{userCarAlarmSwitch.fkIdType} and fkId=#{userCarAlarmSwitch.fkId} and type=#{userCarAlarmSwitch.type}
+	</update>
+	
+	<!-- 添加 -->
+	<insert id="insertPushSwitch" parameterType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+		insert into tUserCarAlarmSwitch(<include refid="Base_Column_List_Switch" />)
+		values (#{fkIdType},#{fkId},#{type},#{isOpen},#{emailOpen},#{financeOpen},#{isPcOpen})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="updatePushSwitch" parameterType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+		update tUserCarAlarmSwitch set isOpen=#{isOpen},emailOpen=#{emailOpen},financeOpen=#{financeOpen},
+		    isPcOpen = #{isPcOpen}
+		where fkIdType=#{fkIdType} and fkId=#{fkId} and type=#{type}
+	</update>
+
+    <update id="updateIsPcOpenAndIsOpenByFkIds">
+		update tusercaralarmswitch
+		set isPcOpen = true, isOpen = true
+		where fkId in
+		<foreach collection="fkIds" item="item" open="(" separator="," close=")">
+			#{item}
+		</foreach>
+	</update>
+
+    <insert id="updateEventCenterToastConfig">
+		insert into tusercaralarmswitch(fkId, fkIdType, type, isToastOpen, isToastVoiceOpen, isAlarmOpen, isVoiceOpen, isOpen)
+		values
+		<foreach collection="entities" item="item" open="(" close=")" separator="),(">
+			#{item.fkId}, #{item.fkIdType}, #{item.type}, #{item.isToastOpen}, #{item.isToastVoiceOpen}, #{item.isAlarmOpen}, #{item.isVoiceOpen}, 1
+		</foreach>
+		on duplicate key update
+		isToastOpen = values(isToastOpen), isToastVoiceOpen = values(isToastVoiceOpen), isAlarmOpen = values(isAlarmOpen), isVoiceOpen = values(isVoiceOpen)
+	</insert>
+
+	<insert id="insertOrUpdateBatch">
+		insert into tusercaralarmswitch(<include refid="Base_Column_List_Switch"/>)
+		values
+		<foreach collection="entities" item="item" open="(" close=")" separator="),(">
+			#{item.fkIdType}, #{item.fkId}, #{item.type}, #{item.isOpen}, #{item.emailOpen}, #{item.financeOpen}, #{item.isPcOpen}
+		</foreach>
+		on duplicate key update
+		isOpen = values(isOpen), emailOpen = values(emailOpen), financeOpen = values(financeOpen), isPcOpen = values(isPcOpen)
+	</insert>
+
+	<!-- 加载所有告警 -->
+	<select id="getAll" resultType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+	    select <include refid="Base_Column_List" /> from tUserCarAlarmSwitch
+	</select>
+
+	<select id="pageByStartId" resultType="com.swd.ljdw.alarm.entity.po.UserCarAlarmSwitch">
+		select * from tUserCarAlarmSwitch
+		where id &gt; #{startId}
+		limit #{pageSize}
+	</select>
+
+	<delete id="deleteByUserId" parameterType="Long">
+		delete from tUserCarAlarmSwitch where  fkId=#{fkId}
+	</delete>
+
+</mapper>

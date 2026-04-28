@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.FunctionMapper">
+
+    <sql id="Base_Column_List">
+        func_id as funcId,
+        parent_id as parentId,
+        func_name as funcName,
+        func_code as funcCode,
+        func_type as funcType,
+        sort,
+        buz_type as buzType,
+        url,
+        rule
+    </sql>
+
+    <select id="getFuncCodeById" resultType="String">
+        select func_code from t_function where func_id = #{funcId}
+    </select>
+
+    <select id="getFuncCodeListByIds" resultType="java.lang.String">
+        select func_code
+        from t_function
+        <where>
+            func_id in
+            <foreach collection="funcIdList" item="funcId" separator="," open="(" close=")">
+                #{funcId}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getFuncIdsByFuncCode" resultType="Long">
+        select func_id from t_function where func_code in (#{funcCodeList})
+    </select>
+
+    <select id="getListByFuncCode" resultType="com.swd.ljdw.function.pack.entity.pojo.function.Function">
+        select <include refid="Base_Column_List"/>
+        from t_function
+        where func_code in (${funcCodeList})
+    </select>
+
+    <select id="getListByIds" resultType="com.swd.ljdw.function.pack.entity.pojo.function.Function">
+        select <include refid="Base_Column_List"/>
+        from t_function
+        <where>
+            func_id in
+            <foreach collection="funcIdList" item="funcId" separator="," open="(" close=")">
+                #{funcId}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getAllFun" resultType="com.swd.ljdw.function.pack.entity.pojo.function.Function">
+        select <include refid="Base_Column_List"/> from t_function
+    </select>
+
+    <select id="getBClientFun" resultType="com.swd.ljdw.function.pack.entity.pojo.function.Function">
+        select <include refid="Base_Column_List"/> from t_function where buz_type = #{buzType};
+    </select>
+
+</mapper>

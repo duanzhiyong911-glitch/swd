@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.commons.sync.enterprise.mapper.EnterpriseJoinMapper">
+    <insert id="insertBatch">
+        insert into t_enterprise_join (ent_id, parent_link, create_time, update_time)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.entId}, #{item.parentLink}, #{item.createTime}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+    <update id="updateBatch">
+        <foreach collection="list" item="item" separator=";">
+            update t_enterprise_join
+            <set>
+                <if test="item.parentLink != null">parent_link = #{item.parentLink},</if>
+                update_time = #{item.updateTime}
+            </set>
+            where ent_id = #{item.entId}
+        </foreach>
+    </update>
+
+    <delete id="deleteBatch">
+        delete from t_enterprise_join
+        where ent_id in
+        <foreach collection="list" item="item" separator="," open="(" close=")">
+            #{item.entId}
+        </foreach>
+    </delete>
+
+    <select id="queryChildren" resultType="java.lang.Long">
+        select ent_id from t_enterprise_join where parent_link like concat(#{parentLink}, '%')
+    </select>
+
+    <select id="queryByEntIds" resultType="com.swd.ljdw.commons.pojo.sync.EnterpriseJoin">
+        select ent_id, parent_link from t_enterprise_join
+        where ent_id in
+        <foreach collection="entIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </select>
+
+    <select id="getParentLinkByEntId" resultType="java.lang.String">
+        select parent_link
+        from t_enterprise_join
+        where ent_id = #{entId}
+            limit 1
+    </select>
+
+    <select id="pageByStartEntId" resultType="com.swd.ljdw.commons.pojo.sync.EnterpriseJoin">
+        select * from t_enterprise_join
+        where 1 = 1
+        <if test="startEntId != null">
+            and ent_id > #{startEntId}
+        </if>
+        order by ent_id asc
+        limit #{pageSize}
+    </select>
+
+</mapper>

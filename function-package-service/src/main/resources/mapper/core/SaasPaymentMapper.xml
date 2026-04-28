@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.SaasPaymentMapper">
+
+    <select id="getPayStatus" resultType="java.lang.Integer">
+        select sp.status
+        from t_saas_payment sp
+        left join t_saas_order so on so.pay_id = sp.pay_id
+        where so.bus_trade_no = #{busTradeNo}
+    </select>
+
+    <select id="queryBusTradeNoByOutTradeNo" resultType="java.lang.String">
+        select so.bus_trade_no
+        from t_saas_payment sp
+                 left join t_saas_order so on so.pay_id = sp.pay_id
+        where sp.out_trade_no = #{outTradeNo}
+    </select>
+
+
+</mapper>

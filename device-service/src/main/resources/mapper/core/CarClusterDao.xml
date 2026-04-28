@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarClusterDao">
+
+    <sql id="Base_Column_List">id, object_id as objectId, object_type as objectType, lon, lat, amount, online_count as onlineCount ,offline_count as offlineCount</sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.pojo.CarCluster">
+        insert into tCarCluster(userId, lon, lat,amount, subFlag,  onlineCount ,  offlineCount)
+        values (#{userId}, #{lon}, #{lat}, #{amount},#{subFlag},#{onlineCount},#{offlineCount})
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert into tCarCluster ( id, object_id, object_type, lon, lat, amount, online_count,offline_count) values
+        <foreach collection="carClusters" item="item" index="index" separator=",">
+            (#{item.id}, #{item.objectId}, #{item.objectType}, #{item.lon}, #{item.lat}, #{item.amount}, #{item.onlineCount}, #{item.offlineCount})
+        </foreach>
+    </insert>
+
+    <select id="getCountByUser" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tCarCluster where userId = #{userId} and subFlag = #{subFlag}
+    </select>
+
+    <delete id="deleteByUser">
+        delete from
+        tCarCluster where object_id = #{objectId}
+        and
+        object_type = #{objectType}
+    </delete>
+
+    <select id="getByUser" parameterType="map" resultType="com.swd.ljdw.device.entity.pojo.CarCluster">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise_join te
+        left join tCarCluster tc on te.ent_id = tc.object_id
+        <where>
+            <choose>
+                <when test="subFlag != null and subFlag == 0">
+                    and tc.object_id = #{entId}
+                </when>
+                <otherwise>
+                    and te.parent_link like concat(#{parentLink}, '%')
+                </otherwise>
+            </choose>
+<!--            tc.object_id in-->
+<!--            <foreach collection="objectIdList" item="objectId" open="(" close=")" separator=",">-->
+<!--                #{objectId}-->
+<!--            </foreach>-->
+            and object_type = #{objectType}
+        </where>
+    </select>
+</mapper>

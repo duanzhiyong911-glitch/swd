@@ -1,0 +1,14 @@
+package com.swd.ljdw.protocol.protoCoBan.pojo;
+
+import lombok.Builder;
+import lombok.Data;
+
+/**
+ * @author ch
+ * @since 2024/8/12
+ */
+@Data
+@Builder
+public class CoBanHeartbeatMsg {
+    private String msg;
+}

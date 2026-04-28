@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.TerControlCmdDao">
+    <!-- 新增设备控制指令 -->
+    <insert id="insert">
+        insert into tercontrolcmd (supplyOilCmd,stopOilCmd,isAble,machineTypeId,machineName)
+        values (#{supplyOilCmd},#{stopOilCmd},#{isAble},#{machineTypeId},#{machineName})
+    </insert>
+
+    <!-- 更新设备控制指令 -->
+    <update id="update">
+        update tercontrolcmd
+        <set>
+            <if test="supplyOilCmd != null">
+                supplyOilCmd = #{supplyOilCmd},
+            </if>
+            <if test="stopOilCmd != null">
+                stopOilCmd = #{stopOilCmd},
+            </if>
+            <if test="isAble != null">
+                isAble = #{isAble},
+            </if>
+            <if test="machineTypeId != null">
+                machinetypeid = #{machineTypeId},
+            </if>
+            <if test="machineName != null">
+                machinename = #{machineName},
+            </if>
+        </set>
+    </update>
+
+    <!-- 删除设备控制指令 -->
+    <delete id="delete">
+        delete from tercontrolcmd where machinetypeid = #{machineTypeId}
+    </delete>
+
+    <!-- 根据设备类型id查询设备控制指令 -->
+    <select id="getByMachineTypeId" resultType="com.swd.ljdw.device.entity.pojo.TerControlCmdTable">
+        select * from tercontrolcmd where machinetypeid = #{machineTypeId} and isAble = 1;
+    </select>
+
+
+
+</mapper>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.user.mapper.core.CustomAppMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.user.entity.pojo.customapp.CustomApp">
+            <id property="id" column="id" />
+            <result property="entId" column="ent_id" />
+            <result property="appName" column="app_name" />
+            <result property="customScope" column="custom_scope" />
+            <result property="domainName" column="domain_name" />
+            <result property="status" column="status" />
+            <result property="pcNavLogoPath" column="pc_nav_logo_path" />
+            <result property="pcLoginLogoPath" column="pc_login_logo_path" />
+            <result property="pcBackgroundImagePath" column="pc_background_image_path" />
+            <result property="pcSidebarExpandLogoPath" column="pc_sidebar_expand_logo_path" />
+            <result property="pcSidebarCollapseLogoPath" column="pc_sidebar_collapse_logo_path" />
+            <result property="pcMobileNavLogoPath" column="pc_mobile_nav_logo_path" />
+            <result property="pcTabIconPath" column="pc_tab_icon_path" />
+            <result property="pcShowExperience" column="pc_show_experience" />
+            <result property="pcDefaultLanguage" column="pc_default_language" />
+            <result property="appLaunchLogo2xPath" column="app_launch_logo_2x_path" />
+            <result property="appLaunchLogo3xPath" column="app_launch_logo_3x_path" />
+            <result property="appLoginLogo2xPath" column="app_login_logo_2x_path" />
+            <result property="appLoginLogo3xPath" column="app_login_logo_3x_path" />
+            <result property="appLaunchBottomLogo2xPath" column="app_launch_bottom_logo_2x_path" />
+            <result property="appLaunchBottomLogo3xPath" column="app_launch_bottom_logo_3x_path" />
+            <result property="createTime" column="create_time" />
+            <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,ent_id,app_name,custom_scope,domain_name,status,
+        pc_nav_logo_path,pc_login_logo_path,pc_background_image_path,pc_sidebar_expand_logo_path,pc_sidebar_collapse_logo_path,
+        pc_mobile_nav_logo_path,pc_tab_icon_path,pc_show_experience,pc_default_language,app_launch_logo_2x_path,app_launch_logo_3x_path,
+        app_login_logo_2x_path,app_login_logo_3x_path,app_launch_bottom_logo_2x_path,app_launch_bottom_logo_3x_path,create_time,
+        update_time
+    </sql>
+
+    <sql id="App_Column_List">
+        id,ent_id,app_name,custom_scope,domain_name,status,
+        app_launch_logo_2x_path,app_launch_logo_3x_path,app_login_logo_2x_path,app_login_logo_3x_path,
+        app_launch_bottom_logo_2x_path,app_launch_bottom_logo_3x_path,create_time,update_time
+    </sql>
+
+    <sql id="Pc_Column_List">
+        id,ent_id,app_name,custom_scope,domain_name,status,
+        pc_nav_logo_path,pc_login_logo_path,pc_background_image_path,pc_sidebar_expand_logo_path,pc_sidebar_collapse_logo_path,
+        pc_mobile_nav_logo_path,pc_tab_icon_path,pc_show_experience,pc_default_language,create_time,update_time
+    </sql>
+
+    <select id="countByDomainName" resultType="java.lang.Boolean">
+        select count(1) from t_custom_app where domain_name = #{domainName}
+    </select>
+
+    <select id="countByEntId" resultType="java.lang.Boolean">
+        select count(1) from t_custom_app where ent_id = #{entId}
+    </select>
+
+    <select id="listCustomApps" resultType="com.swd.ljdw.user.entity.vo.CustomAppListVO">
+        SELECT
+        a.id, a.ent_id, e.ent_name, a.app_name, a.custom_scope, a.status,
+        a.pc_login_logo_path, a.app_launch_logo_2x_path,
+        a.create_time
+        FROM t_custom_app a
+        LEFT JOIN t_enterprise e on a.ent_id = e.ent_id
+        <where>
+            <if test="query.subFlag == false">
+                AND a.ent_id = #{query.entId}
+            </if>
+            <if test="query.subFlag == true">
+                AND e.parent_link like concat(#{parentLink},'%')
+            </if>
+            <if test="query.customScope != null">
+                AND a.custom_scope = #{query.customScope}
+            </if>
+            <if test="query.appName != null and query.appName != ''">
+                AND a.app_name LIKE CONCAT('%', #{query.appName}, '%')
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="getAppInfoByEntId" resultType="com.swd.ljdw.user.entity.pojo.customapp.CustomApp">
+        SELECT
+        <include refid="App_Column_List"/>
+        FROM t_custom_app
+        WHERE ent_id = #{entId}
+        AND custom_scope in (2,3)
+        AND status = 1
+        LIMIT 1
+    </select>
+
+    <select id="getAppInfoByEntIds" resultType="com.swd.ljdw.user.entity.pojo.customapp.CustomApp">
+        SELECT
+        <include refid="App_Column_List"/>
+        FROM t_custom_app
+        WHERE ent_id IN
+        <foreach item="item" index="index" collection="entIds" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        AND custom_scope in (2,3)
+        AND status = 1
+    </select>
+
+    <select id="getAppInfoByDomainName" resultType="com.swd.ljdw.user.entity.pojo.customapp.CustomApp">
+        SELECT
+        <include refid="Pc_Column_List"/>
+        FROM t_custom_app
+        WHERE domain_name = #{domainName}
+        AND custom_scope in (1,3)
+        AND status = 1
+        LIMIT 1
+    </select>
+
+</mapper>

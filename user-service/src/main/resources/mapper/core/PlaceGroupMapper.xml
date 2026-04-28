@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.PlaceGroupDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		placeGroupId,objectType,objectId,name,sequence,remark
+	</sql>
+
+	<sql id="Base_Alia_Column_List">
+		p.placeGroupId,p.objectType,p.objectId,p.name,p.sequence,p.remark
+	</sql>
+	
+	<!-- 根据用户查询 -->
+	<select id="getByObject" resultType="com.swd.ljdw.user.entity.pojo.PlaceGroup">
+		select <include refid="Base_Column_List" /> from tPlaceGroup where objectId=#{targetObjectId} and objectType=#{objectType}
+		order by sequence asc,placeGroupId desc
+	</select>
+
+	<select id="getContainSubByUser" resultType="com.swd.ljdw.user.entity.pojo.PlaceGroup" parameterType="map">
+		select <include refid="Base_Alia_Column_List" /> from tPlaceGroup p left join tUser u on u.userId = p.objectId where u.index_parent_link like CONCAT(#{userId},'%') > 0
+		order by sequence asc,placeGroupId desc
+	</select>
+	
+	<!-- 根据id查询 -->
+	<select id="getById" resultType="com.swd.ljdw.user.entity.pojo.PlaceGroup" parameterType="Long">
+		select <include refid="Base_Column_List" /> from tPlaceGroup where placeGroupId=#{placeGroupId}
+	</select>
+
+	<select id="getByUserAndName" resultType="com.swd.ljdw.user.entity.pojo.PlaceGroup"  parameterType="map">
+		select <include refid="Base_Column_List" /> from tPlaceGroup where objectType=#{objectType} and objectId=#{objectId} and name = #{name}
+	</select>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.PlaceGroup">
+		<selectKey resultType="java.lang.Long" keyProperty="placeGroup.placeGroupId" order="AFTER" >
+			select LAST_INSERT_ID()
+		</selectKey>
+		insert into tPlaceGroup(objectType,objectId,name,sequence,remark) values (#{placeGroup.objectType},#{placeGroup.objectId},#{placeGroup.name},#{placeGroup.sequence},#{placeGroup.remark})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.user.entity.pojo.PlaceGroup">
+		update tPlaceGroup set name=#{placeGroup.name},sequence=#{placeGroup.sequence},remark=#{placeGroup.remark} where placeGroupId=#{placeGroup.placeGroupId}
+	</update>
+
+	<!-- 删除 -->
+	<delete id="delete" parameterType="Integer">
+		delete from tPlaceGroup where placeGroupId=#{placeGroupId}
+	</delete>
+
+</mapper>

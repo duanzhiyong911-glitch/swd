@@ -1,0 +1,4 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.swd.ljdw.base.web.config.WebConfig,\
+  com.swd.ljdw.base.web.handler.UserContextInterceptor,\
+  com.swd.ljdw.base.web.filter.ResponseTraceIdHeaderFilter

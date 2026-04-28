@@ -1,0 +1,475 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.sharding.CarAlarmMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        alarmId,fkIdType,fkId,
+		carId,machineName,alarmType,alarmTime as alarmTimeTmp,
+		date_format(alarmTime,'%Y-%m-%d %H:%i:%s') as alarmTime,date_format(pointTime,'%Y-%m-%d %H:%i:%s') as pointTime,speed,
+		dir,pointType,lon,
+		lat,isNew,remark,attachmentBatchId,channelId,extData
+    </sql>
+
+    <sql id="Base_Column_List_Api">
+        alarmId,fkId as userId,
+		carId,machineName,alarmType,alarmTime as alarmTimeTmp,
+		date_format(alarmTime,'%Y-%m-%d %H:%i:%s') as alarmTime,date_format(pointTime,'%Y-%m-%d %H:%i:%s') as pointTime,speed,
+		dir,pointType,lon,
+		lat,isNew,remark,attachmentBatchId,channelId
+    </sql>
+
+    <sql id="Base_Column_Car">
+        alarm.alarmId, alarm.fkIdType, alarm.fkId, alarm.carId, alarm.machineName, alarm.alarmType,
+		date_format(alarm.alarmTime,'%Y-%m-%d %H:%i:%s') as alarmTime, date_format(alarm.pointTime,'%Y-%m-%d %H:%i:%s') as pointTime,
+		alarm.speed, alarm.dir, alarm.pointType, alarm.lon, alarm.lat, alarm.isNew, alarm.remark
+
+    </sql>
+
+    <sql id="Car_Column_List">
+        car.alarmId, car.fkId, car.fkIdType, car.carId, car.machineName, car.alarmType,
+        alarmTime as alarmTimeOri, car.extData,
+		date_format(car.alarmTime,'%Y-%m-%d %H:%i:%s') as alarmTime,
+		date_format(car.pointTime,'%Y-%m-%d %H:%i:%s') as pointTime,
+		car.speed, car.dir, car.pointType, car.lon, car.lat, car.isNew, car.remark,car.createTime
+    </sql>
+
+    <select id="pageCount" resultType="java.lang.Integer">
+        select count(*)  from tCarAlarm
+        where  fkIdType=#{fkIdType} and fkId=#{fkId}
+        <if test="inLists != null and inLists.size() > 0">
+            and
+            <foreach item="inList" collection="inLists" open="(" separator="or" close=")">
+                carId in (${inList})
+            </foreach>
+        </if>
+
+        <if test="isNew != null">
+            and isNew = #{isNew}
+        </if>
+        <choose>
+            <!-- 特殊处理，alarmType是出入围栏的报警类型则条件是入围栏整合后的 -->
+            <when test="alarmType == 28">
+                and alarmType in (17,18,22,26,28)
+            </when>
+            <when test="alarmType == 29">
+                and alarmType in (6,19,23,27,29)
+            </when>
+            <when test="alarmType == 10">
+                and alarmType in (11,10,13)
+            </when>
+            <when test="alarmType == 3 or alarmType == 8">
+                and alarmType in (3, 8)
+            </when>
+            <when test="alarmType != null">
+                and alarmType = #{alarmType}
+            </when>
+        </choose>
+        <if test="machineName != null and machineName !=''">
+            and machineName like CONCAT('%',#{machineName},'%')
+        </if>
+        <if test="startTime != null">
+            and <![CDATA[pointTime >= #{startTime} ]]>
+        </if>
+        <if test="endTime != null">
+            and <![CDATA[pointTime <= #{endTime}]]>
+        </if>
+        <if test="alarmTypeArray != null">
+            and alarmType in
+            <foreach item="alarmTypes" collection="alarmTypeArray" open="(" separator="," close=")">
+                <choose>
+                    <!-- 特殊处理，alarmType是出入围栏的报警类型则条件是入围栏整合后的 -->
+                    <when test="alarmTypes == 28">
+                        17,18,22,26,28
+                    </when>
+                    <when test="alarmTypes == 29">
+                        6,19,23,27,29
+                    </when>
+                    <when test="alarmTypes == 10">
+                        11,10,13
+                    </when>
+                    <when test="alarmType == 3 or alarmType == 8">
+                        3, 8
+                    </when>
+                    <when test="alarmTypes != null">
+                        #{alarmTypes}
+                    </when>
+                </choose>
+            </foreach>
+        </if>
+        <if test="searchValue != null">
+            and machineName like CONCAT('%',#{searchValue},'%')
+        </if>
+    </select>
+
+    <select id="pageCountOne" resultType="java.lang.Integer">
+        select count(*)  from tCarAlarm
+        where  fkIdType=#{fkIdType} and fkId=#{fkId}
+        <if test="isNew != null">
+            and isNew = #{isNew}
+        </if>
+        limit 1
+    </select>
+
+    <!--查询告警分组统计 -->
+    <select id="staByAlarmType" resultType="com.swd.ljdw.api.pojo.alarm.AlarmCountVo" parameterType="map">
+        select alarmType, count(*) as alarmCount
+        from tCarAlarm
+        where fkIdType=#{fkIdType}
+          and fkId=#{fkId}
+        group by alarmType
+    </select>
+
+    <select id="getUnReadAlarm" resultType="com.swd.ljdw.api.pojo.alarm.ActivityUserMsgDigestVo">
+        select alarmId,isNew,alarmType,fkId,fkIdType,machineName,
+        date_format(alarmTime,'%Y-%m-%d %H:%i:%s') as createTime
+        from tCarAlarm
+        <where>
+            fkId=#{fkId} and fkIdType=#{fkIdType}
+            <if test="readFlag != null"> and isNew=#{readFlag}</if>
+            ORDER BY alarmTime DESC
+        </where>
+        limit 5
+    </select>
+
+    <update id="updateReadByIdsBatch" parameterType="map">
+        update tCarAlarm set isNew=0
+         where  alarmId in
+        <foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+            #{id}
+        </foreach>
+        and fkIdType=#{fkIdType}
+        and fkId=#{fkId}
+    </update>
+
+    <update id="updateAllReadByUser" parameterType="map">
+        update tCarAlarm set isNew = 0
+         where isNew = 1
+           and fkIdType = #{objectType}
+           and fkId = #{objectId}
+           <if test="alarmType != null">
+               and alarmType = #{alarmType}
+           </if>
+    </update>
+
+    <delete id="deleteByIdsBatch" parameterType="map">
+        delete from tCarAlarm where alarmId in
+        <foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+            #{id}
+        </foreach>
+        and fkIdType=#{fkIdType} and fkId=#{fkId}
+    </delete>
+
+    <delete id="deleteAllByUser" parameterType="map">
+        delete from tCarAlarm where 1=1
+        <if test="isNew != null"> and isNew=#{isNew}</if>
+        <if test="alarmType != null"> and alarmType=#{alarmType}</if>
+        and fkIdType=#{fkIdType} and fkId=#{fkId}
+    </delete>
+
+
+    <!--用户类型、id和是否已经读查询 -->
+    <select id="getNotReadByUser" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" parameterType="map" timeout="10">
+        select  <include refid="Base_Column_List" /> from tCarAlarm
+        where fkIdType=#{fkIdType} and fkId=#{fkId} and isNew=1
+
+        <if test="carIds != null">
+            and carId in
+            <foreach item="carId" collection="carIds" open="(" separator="," close=")">
+                #{carId}
+            </foreach>
+        </if>
+
+        <if test="alarmTypes != null">
+            and alarmType in(${alarmTypes})
+        </if>
+        <if test="clientType != null">
+            and clientType in (3, #{clientType})
+        </if>
+        order by alarmTimeTmp desc limit ${topSize}
+    </select>
+
+    <select id="getNotReadByUserCount" resultType="java.lang.Integer" timeout="10">
+        select count(*) from tCarAlarm
+        <where>
+            fkIdType=#{fkIdType} and fkId=#{fkId} and isNew=1
+            <if test="carIds != null">
+                and carId in
+                <foreach item="carId" collection="carIds" open="(" separator="," close=")">
+                    #{carId}
+                </foreach>
+            </if>
+            <if test="alarmTypes != null">
+                and alarmType in(${alarmTypes})
+            </if>
+        </where>
+    </select>
+
+    <select id="getNotReadList" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm"  parameterType="map">
+        select <include refid="Base_Column_Car" />  from tCarAlarm alarm where
+        alarm.fkIdType = #{objectType} and alarm.fkId = #{objectId}
+        <if test="inLists != null">
+            and
+<!--            <foreach item="inList" collection="inLists" open="(" separator="or" close=")">-->
+                carId in (${inLists})
+<!--            </foreach>-->
+        </if>
+
+        <if test="search != null and search != ''">
+            or alarm.machineName like CONCAT('%',#{search},'%')
+        </if>
+
+        <if test="carId != null">
+            and alarm.carId = #{carId}
+        </if>
+        <if test="alarmTypes != null">
+            and alarm.alarmType in(${alarmTypes})
+        </if>
+        order by alarm.alarmTime desc limit 100
+    </select>
+
+    <select id="getAllUnReadCategoryCountByUser" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" parameterType="map">
+        select alarmType, isNew, date_format(alarmTime,'%Y-%m-%d %H:%i:%s') as alarmTime  from tCarAlarm
+        where fkIdType = #{objectType} and fkId = #{objectId}
+        <if test="carId != null">
+            and carId = #{carId}
+        </if>
+        -- 		order by alarmTime asc
+    </select>
+
+    <!--查询指定用户车辆id查询未读消息 -->
+    <select id="getNotReadByUserCarId" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" parameterType="map">
+        select <include refid="Base_Column_List" /> from tCarAlarm where fkIdType=#{fkIdType} and fkId=#{fkId} and carId=#{carId} order by alarmTimeTmp desc limit 100
+    </select>
+
+
+    <select id="listByPage" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" parameterType="map" timeout="10">
+        select <include refid="Car_Column_List" />
+        from tCarAlarm car
+        <where>
+            car.fkIdType = #{params.fkIdType} and car.fkId = #{params.fkId}
+            <!--<if test="params.inLists != null">
+                and
+                <foreach item="inList" collection="params.inLists" open="(" separator="or" close=")">
+                    carId in (${inList})
+                </foreach>
+            </if>-->
+            <if test="params.isNew != null">
+                and car.isNew=#{params.isNew}
+            </if>
+            <choose>
+                <!-- 特殊处理，alarmType是出入围栏的报警类型则条件是入围栏整合后的 -->
+                <when test="params.alarmType == 28">
+                    and car.alarmType in (17,18,22,26,28)
+                </when>
+                <when test="params.alarmType == 29">
+                    and car.alarmType in (6,19,23,27,29)
+                </when>
+                <when test="params.alarmType == 10">
+                    and car.alarmType in (11,10,13)
+                </when>
+                <when test="params.alarmType == 3 or params.alarmType == 8">
+                    and car.alarmType in (3, 8)
+                </when>
+                <when test="params.alarmType != null">
+                    and car.alarmType = #{params.alarmType}
+                </when>
+            </choose>
+            <if test="params.machineName != null and params.machineName !=''">
+                and car.machineName like CONCAT('%',#{params.machineName},'%')
+            </if>
+<!--            <if test="params.startTime != null and params.startTime !=''">-->
+<!--                and <![CDATA[alarmTime >= #{params.startTime} ]]>-->
+<!--            </if>-->
+<!--            <if test="params.endTime != null and params.endTime !=''">-->
+<!--                and <![CDATA[alarmTime <= #{params.endTime}]]>-->
+<!--            </if>-->
+            <!-- 时间范围类型判断 -->
+            <if test="params.rangeType == null or params.rangeType == 1">
+                <!-- 默认或 rangeType = 1: 使用 alarmTime -->
+                <if test="params.startTime != null and params.startTime != ''">
+                    AND   <![CDATA[alarmTime >= #{params.startTime}]]>
+                </if>
+                <if test="params.endTime != null and params.endTime != ''">
+                    AND <![CDATA[alarmTime <= #{params.endTime}]]>
+                </if>
+            </if>
+
+            <if test="params.rangeType != null and params.rangeType == 2">
+                <!-- rangeType = 2: 使用 createTime -->
+                <if test="params.createTimeStart != null and params.createTimeStart != ''">
+                    AND <![CDATA[createTime >= #{params.createTimeStart}]]>
+                </if>
+                <if test="params.createTimeEnd != null and params.createTimeEnd != ''">
+                    AND <![CDATA[createTime <= #{params.createTimeEnd}]]>
+                </if>
+            </if>
+            <if test="params.searchValue != null">
+                and car.machineName like CONCAT('%',#{params.searchValue},'%')
+            </if>
+            <if test="params.alarmTypeArray != null  and params.alarmTypeArray.size() > 0">
+                and car.alarmType in
+                <foreach item="alarmTypes" collection="params.alarmTypeArray" open="(" separator="," close=")">
+                    #{alarmTypes}
+                </foreach>
+            </if>
+            <if test="params.clientType != null">
+                and car.clientType in (3, #{params.clientType})
+            </if>
+        </where>
+        order by alarmTimeOri desc
+    </select>
+
+    <select id="getById" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" parameterType="String">
+        select <include refid="Base_Column_List" /> from tCarAlarm where alarmId = #{alarmId}
+    </select>
+
+    <select id="getCarAlarmByIds" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm">
+        select
+        <include refid="Base_Column_List"/>
+        from tCarAlarm where alarmId in
+        <foreach collection="alarmList" open="(" close=")" separator="," item="alarmId">
+            #{alarmId}
+        </foreach>
+    </select>
+
+
+    <!-- 根据车辆id查询分页 -->
+    <select id="getByCarIdPage" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" timeout="10">
+        select <include refid="Car_Column_List" />
+        from tCarAlarm car
+        <where>
+            car.fkIdType = #{params.fkIdType} and car.fkId = #{params.fkId}
+            <if test="params.carId != null"> and car.carId = #{params.carId}</if>
+            <if test="params.alarmTypes != null">
+                and car.alarmType in
+                <foreach collection="params.alarmTypes" item="alarmType" separator="," open="(" close=")">
+                    #{alarmType}
+                </foreach>
+            </if>
+            <if test="params.startTime != null"> and <![CDATA[car.pointTime >= #{params.startTime} ]]></if>
+            <if test="params.endTime != null"> and <![CDATA[car.pointTime <= #{params.endTime} ]]></if>
+        </where>
+        order by car.alarmTime desc
+    </select>
+
+    <!-- 根据车辆id和时间获取报警次数和报警类型总数 -->
+    <select id="getByCarIdCount" parameterType="map" resultType="map">
+        select count(*) as totalCount, count(distinct alarmType) as alarmTypeCount
+        from tCarAlarm car
+        <where>
+            car.fkIdType = #{fkIdType} and car.fkId = #{fkId}
+            <if test="carId != null"> and car.carId = #{carId}</if>
+            <if test="startTime != null"> and <![CDATA[car.pointTime >= #{startTime} ]]></if>
+            <if test="endTime != null"> and <![CDATA[car.pointTime <= #{endTime} ]]></if>
+        </where>
+    </select>
+
+    <!-- 分页查询 -->
+    <select id="getNotReadByUserPage" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm" timeout="10">
+        select <include refid="Base_Column_List" /> from tCarAlarm where fkIdType=#{params.fkIdType} and fkId=#{params.fkId}
+        <if test="params.carIds != null">
+            and carId in
+            <foreach item="carId" collection="params.carIds" open="(" separator="," close=")">
+                #{carId}
+            </foreach>
+        </if>
+        <if test="params.alarmTypes != null">and alarmType in(${params.alarmTypes}) </if>
+        order by alarmTime desc
+    </select>
+
+    <select id="getTop1UnRead" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm">
+        select  alarmId  from tCarAlarm where fkIdType=#{fkIdType} and fkId=#{fkId} and isNew = 1 limit 1
+    </select>
+
+    <!-- 删除无效 -->
+    <delete id="delInvalid" parameterType="map">
+        delete from tCarAlarm
+        where <![CDATA[fkId >= #{minfkId} and fkId < #{maxfkId}]]>
+          and <![CDATA[alarmTime >= #{startTime} and alarmTime < #{endTime}]]>
+    </delete>
+
+    <!-- 批量添加. -->
+    <insert id="addBatch" parameterType="java.util.List">
+        insert tCarAlarm(alarmId,fkIdType,fkId,carId,machineName,alarmType,alarmTime,pointTime,speed,dir,pointType,lon,
+               lat,remark,attachmentBatchId,channelId,clientType,extData) values
+        <foreach collection="list" item="item" index="index" separator="," >
+            (#{item.alarmId},#{item.fkIdType},#{item.fkId},#{item.carId},#{item.machineName},#{item.alarmType},#{item.alarmTime},
+            #{item.pointTime},#{item.speed},#{item.dir},#{item.pointType},#{item.lon},#{item.lat},#{item.remark},#{item.attachmentBatchId},
+            #{item.channelId},#{item.clientType},#{item.extData})
+        </foreach>
+    </insert>
+
+    <select id="getOneNotRead" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm">
+        select <include refid="Base_Column_List"/>
+        from tCarAlarm
+        <where>
+            fkId = #{fkId}
+            and fkIdType = #{fkIdType}
+            and isNew = 1
+            <if test="startTime != null and endTime != null">
+                and <![CDATA[alarmTime >= #{startTime} and alarmTime < #{endTime}]]>
+            </if>
+            <if test="clientType != null">
+                and clientType in (3, #{clientType})
+            </if>
+        </where>
+        order by alarmTimeTmp desc
+        limit 1
+    </select>
+    <select id="getPowerOffAndDismantleCount" resultType="java.lang.Integer">
+        select count(*)
+        from tCarAlarm
+        <where>
+            fkId = #{fkId}
+            and fkIdType = #{fkIdType}
+            and carId = #{carId}
+            and alarmType in (2, 10, 11, 13)
+        </where>
+    </select>
+
+    <select id="getNotReadByUserPageApi" resultType="com.swd.ljdw.api.pojo.alarm.api.CarAlarm">
+        select
+        <include refid="Base_Column_List_Api" />
+        from tCarAlarm where fkIdType=#{fkIdType} and fkId=#{fkId}
+        <if test="alarmTypes != null and alarmTypes.length() > 0">and alarmType in(${alarmTypes}) </if>
+        order by alarmTime desc
+    </select>
+    <select id="getNotReadByUserCarIdApi" resultType="com.swd.ljdw.api.pojo.alarm.api.CarAlarm">
+        select
+        <include refid="Base_Column_List_Api"/>
+        from tCarAlarm where fkIdType=#{fkIdType} and fkId=#{fkId} and carId=#{carId}
+                       order by alarmTimeTmp desc
+                       limit 100
+    </select>
+    <!-- 获取分表名称列表 -->
+    <select id="getTableNames" resultType="java.lang.String">
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = DATABASE()
+          AND table_name LIKE CONCAT(#{logicTableName}, '%')
+    </select>
+
+    <select id="getByFkIdAndId" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm">
+        select <include refid="Base_Column_List" /> from tCarAlarm
+        where alarmId = #{alarmId} and fkId = #{fkId}
+    </select>
+
+    <select id="getByFkIdsAndAlarmIds" resultType="com.swd.ljdw.alarm.entity.po.CarAlarm">
+        select <include refid="Base_Column_List" /> from tCarAlarm
+        where fkId in
+        <foreach collection="fkIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        and alarmId in
+        <foreach collection="alarmIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+    </select>
+
+    <!-- 删除历史数据 -->
+    <delete id="deleteOldData">
+        DELETE FROM ${tableName}
+        WHERE alarmTime &lt; DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </delete>
+</mapper>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.UserMsgPushRuleMapper">
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		ruleId, fkId, fkIdType, mobileNumber, emailAddress, pushUTCTimePeriod, lang, clientPushFlag, subExpirePushFlag, emailPushFlag
+	</sql>
+	
+	<sql id="Base_Column_List_Insert">
+		fkId, fkIdType, mobileNumber, emailAddress, pushUTCTimePeriod, lang, clientPushFlag,
+		    subExpirePushFlag, emailPushFlag
+	</sql>
+	
+	<insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule" >
+		insert tUserMsgPushRule(<include refid="Base_Column_List_Insert" />) values
+		(#{fkId},#{fkIdType},#{mobileNumber},#{emailAddress},#{pushUTCTimePeriod},#{lang},
+		#{clientPushFlag},#{subExpirePushFlag},#{emailPushFlag})
+	</insert>
+
+	<select id="getByUserId" resultType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule" parameterType="Long">
+		select <include refid="Base_Column_List" /> from tUserMsgPushRule where fkId=#{fkId}
+	</select>
+	
+	<update id="updateByFkId" parameterType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule">
+		update tUserMsgPushRule set mobileNumber =#{mobileNumber} ,emailAddress =#{emailAddress}
+		,pushUTCTimePeriod =#{pushUTCTimePeriod}, lang =#{lang} ,clientPushFlag=#{clientPushFlag},
+		subExpirePushFlag = #{subExpirePushFlag}, emailPushFlag = #{emailPushFlag}
+		where fkId=#{fkId}
+		and fkIdType = #{fkIdType}
+	</update>
+
+	<select id="getAll" resultType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule" parameterType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule">
+	    select <include refid="Base_Column_List" />from tUserMsgPushRule
+	</select>
+
+    <select id="getByFkId" resultType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule">
+		select <include refid="Base_Column_List" />
+		from tusermsgpushrule
+		where fkId = #{fkId}
+		  and fkIdType = #{fkIdType}
+	</select>
+
+    <select id="pageListGeneratePushOpen" resultType="java.lang.Long">
+		select fkId from tusermsgpushrule
+		where generatePush = 1
+		limit #{offset}, #{limit}
+	</select>
+
+	<select id="getByEmployeeFkIds" resultType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule">
+		select <include refid="Base_Column_List" />
+		from tusermsgpushrule
+		where fkIdType = 3 and fkId in
+		<foreach collection="fkIds" item="item" open="(" close=")" separator=",">
+			#{item}
+		</foreach>
+	</select>
+
+	<select id="pageByStartRuleId" resultType="com.swd.ljdw.alarm.entity.po.UserMsgPushRule">
+		select * from tusermsgpushrule
+		where ruleId &gt; #{startRuleId}
+		limit #{pageSize}
+	</select>
+
+	<delete id="deleteByUserId" parameterType="Long">
+		delete from tUserMsgPushRule where fkId=#{fkId}
+	</delete>
+</mapper>

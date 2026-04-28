@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.user.mapper.core.ActivityDao">
+    <sql id="Base_Column_List">
+        activityId, userId, userName, content, title, updateTime, showStatu, remark,lang, publishFlag, deleted,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime
+    </sql>
+
+    <sql id="Base_Column_Exclude_Content_List">
+       activityId, userId, userName, title, updateTime, showStatu, remark,lang, publishFlag, deleted,
+       date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime
+    </sql>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.user.entity.pojo.Activity">
+        select  <include refid="Base_Column_List"/> from tActivity where activityId = #{activityId}
+    </select>
+
+    <select id="selectByGreaterThanId" parameterType="java.lang.Long" resultType="com.swd.ljdw.user.entity.pojo.Activity">
+        select  <include refid="Base_Column_List"/> from tActivity where activityId > #{activityId}
+    </select>
+
+
+    <select id="getList" resultType="com.swd.ljdw.user.entity.pojo.Activity" parameterType="map">
+        SELECT <include refid="Base_Column_Exclude_Content_List" />
+        FROM tActivity
+        <where>
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%' , #{title} , '%')
+            </if>
+            <if test="lang != null and lang != ''">
+                AND lang = #{lang}
+            </if>
+            <if test="startTime != null  and startTime != ''"><![CDATA[ and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and createTime <= #{endTime} ]]> </if>
+            AND deleted = 0
+        </where>
+        ORDER BY createTime DESC
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <select id="getListCount" resultType="Integer" parameterType="map">
+        select count(*) from tActivity
+        <where>
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%' , #{title} , '%')
+            </if>
+            <if test="lang != null and lang != ''">
+                AND lang = #{lang}
+            </if>
+            <if test="startTime != null  and startTime != ''"><![CDATA[ and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and createTime <= #{endTime} ]]> </if>
+            AND deleted = 0
+        </where>
+    </select>
+
+    <select id="getTotal" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tActivity
+    </select>
+
+    <select id="getReadCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tActivity pro
+        left join tActivityRead pread on pro.activityId = pread.activityId
+        where pread.userId = #{userId} and pread.userType = #{userType}
+    </select>
+
+    <select id="selectUserByActivityId" resultType="com.swd.ljdw.user.entity.vo.ActivityUserVo">
+        SELECT e.ent_id as userId,e.ent_type as userType,e.ent_name as name,e.ent_name as userName,date_format(t.createTime,'%Y-%m-%d %H:%i:%s') as createTime
+        from tActivityRelation t
+        left join t_employee u on t.fkId = u.employee_id
+        left join t_enterprise e on u.ent_id = e.ent_id
+        where t.activityId=#{activityId}
+        GROUP BY e.ent_id
+        ORDER BY t.createTime DESC
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <select id="getUserCountByActivityId" resultType="java.lang.Integer">
+        select count(*) from ( SELECT e.ent_id
+        from t_enterprise e
+        left join t_employee u on e.ent_id = u.ent_id
+        left join tActivityRelation t on t.fkId = u.employee_id
+        where t.activityId=#{activityId}
+        GROUP BY e.ent_id ) as temp
+        <!--        SELECT count(e.ent_id)-->
+<!--        from tActivityRelation t-->
+<!--        left join t_employee u on t.fkId = u.employee_id-->
+<!--        left join t_enterprise e on u.ent_id = e.ent_id-->
+<!--        where t.activityId=#{activityId}-->
+<!--        GROUP BY e.ent_id-->
+    </select>
+    <select id="selectUserByActivityIdNoPage" resultType="com.swd.ljdw.user.entity.pojo.User">
+        select  u.employee_id as userId,u.user_name as userName, u.ent_id as entId  from
+         tActivityRelation t
+         left join t_employee u on t.fkId = u.employee_id
+         where t.activityId=#{activityId}
+    </select>
+    <select id="getListCountSearch" resultType="java.lang.Integer">
+        select count(*) from tActivity ta
+        left join tActivityRelation tr on ta.activityId=tr.activityId
+        <where>
+            tr.fkId = #{userId}
+            <if test="title != null and title != ''">
+                AND ta.title LIKE CONCAT('%' , #{title} , '%')
+            </if>
+            <if test="lang != null and lang != ''">
+                AND lang = #{lang}
+            </if>
+            <if test="startTime != null  and startTime != ''"><![CDATA[ and ta.createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and ta.createTime <= #{endTime} ]]> </if>
+            AND deleted = 0
+        </where>
+    </select>
+    <select id="getListSearch" resultType="com.swd.ljdw.user.entity.pojo.Activity">
+        SELECT ta.activityId, ta.userId, ta.userName, ta.title, ta.updateTime, ta.showStatu, ta.remark,ta.lang,
+        date_format(ta.createTime,'%Y-%m-%d %H:%i:%s') createTime
+        FROM tActivity ta
+        left join tActivityRelation tr on ta.activityId=tr.activityId
+        <where>
+            tr.fkId = #{userId}
+            <if test="title != null and title != ''">
+                AND ta.title LIKE CONCAT('%' , #{title} , '%')
+            </if>
+            <if test="lang != null and lang != ''">
+                AND lang = #{lang}
+            </if>
+            <if test="startTime != null  and startTime != ''"><![CDATA[ and ta.createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and ta.createTime <= #{endTime} ]]> </if>
+            AND deleted = 0
+        </where>
+        ORDER BY ta.createTime DESC
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <!--  <delete id="deleteById" parameterType="Long">-->
+<!--    delete from tActivity where activityId = #{activityId}-->
+<!--  </delete>-->
+
+    <update id="removeByIds" parameterType="java.lang.Long">
+        update tActivity set deleted = 1 where activityId in
+        <foreach item="activityId" collection="activityIds" open="(" separator="," close=")">
+            #{activityId}
+        </foreach>
+    </update>
+
+
+
+    <insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.Activity">
+        /* selectKey 会将新的主键值写入到实体主键字段中 */
+        <selectKey resultType="java.lang.Long" keyProperty="activityId" order="AFTER">
+            select LAST_INSERT_ID()
+        </selectKey>
+        insert into tActivity (userId, userName, content, title, createTime, updateTime, remark, lang, publishFlag)
+        values (#{userId}, #{userName}, #{content}, #{title}, #{createTime}, #{updateTime}, #{remark}, #{lang}, #{publishFlag});
+    </insert>
+
+
+    <update id="update" parameterType="com.swd.ljdw.user.entity.pojo.Activity">
+        update tActivity
+        <set>
+            <if test="content != null">content = #{content},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="updateTime != null">updateTime = #{updateTime},</if>
+            <if test="showStatu != null">showStatu = #{showStatu},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="lang != null and lang != ''">lang = #{lang}, </if>
+            <if test="publishFlag != null">publishFlag = #{publishFlag},</if>
+        </set>
+        where activityId = #{activityId}
+    </update>
+
+</mapper>

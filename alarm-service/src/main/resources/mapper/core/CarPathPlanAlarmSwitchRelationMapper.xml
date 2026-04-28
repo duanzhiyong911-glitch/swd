@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarPathPlanAlarmSwitchRelationMapper">
+    <insert id="insertBatch">
+        insert into tCarPathPlanAlarmSwitchRelation(pathPlanAlarmSwitchId, carId) values
+        <foreach collection="carIds" item="item" index="idx" separator=",">
+            (#{pathPlanAlarmSwitchId}, #{item})
+        </foreach>
+    </insert>
+
+    <delete id="deleteBatch">
+        delete from tCarPathPlanAlarmSwitchRelation
+        <where>
+            pathPlanAlarmSwitchId = #{pathPlanAlarmSwitchId}
+            and carId in
+            <foreach collection="carIds" item="carId" open="(" separator="," close=")">
+                #{carId}
+            </foreach>
+        </where>
+    </delete>
+
+    <delete id="deleteByPathPlanAlarmSwitchId">
+        delete from tCarPathPlanAlarmSwitchRelation where  pathPlanAlarmSwitchId=#{pathPlanAlarmSwitchId}
+    </delete>
+
+    <delete id="deleteByPathPlanAlarmSwitchIds">
+        delete from tCarPathPlanAlarmSwitchRelation
+        <where>
+            pathPlanAlarmSwitchId in
+            <foreach collection="pathPlanAlarmSwitchIds" item="pathPlanAlarmSwitchId" open="(" separator="," close=")">
+                #{pathPlanAlarmSwitchId}
+            </foreach>
+        </where>
+    </delete>
+
+    <select id="findByPathPlanAlarmSwitchId"
+            resultType="com.swd.ljdw.alarm.entity.po.CarPathPlanAlarmSwitchRelation">
+        select pathPlanAlarmSwitchId, carId from tCarPathPlanAlarmSwitchRelation
+        where pathPlanAlarmSwitchId = #{pathPlanAlarmSwitchId}
+    </select>
+
+    <select id="findAllByPathPlanAlarmSwitchIds"
+            resultType="com.swd.ljdw.alarm.entity.po.CarPathPlanAlarmSwitchRelation">
+        select pathPlanAlarmSwitchId, carId from tCarPathPlanAlarmSwitchRelation
+        <where>
+            pathPlanAlarmSwitchId in
+            <foreach collection="pathPlanAlarmSwitchIds" item="pathPlanAlarmSwitchId" open="(" separator="," close=")">
+                #{pathPlanAlarmSwitchId}
+            </foreach>
+        </where>
+    </select>
+</mapper>

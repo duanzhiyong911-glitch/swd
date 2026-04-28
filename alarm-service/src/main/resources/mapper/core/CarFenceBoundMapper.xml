@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarFenceBoundMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		carFenceId,carId
+	</sql>
+	
+	<!-- 车辆基础字段 -->
+	<sql id="Car_Base_Column_List">
+		carId,userId,carGroupId,machineType,carType,imei,carNO,simNO,
+		date_format(joinTime,'%Y-%m-%d') as joinTime,
+		date_format(activeTime,'%Y-%m-%d') as activeTime,
+		date_format(serviceTime,'%Y-%m-%d') as serviceTime,
+		date_format(platformTime,'%Y-%m-%d') as platformTime,serviceState,machineName
+	</sql>
+
+	<sql id="Car_Base_Column_Alisa_List">
+		car.carId,car.userId,car.carGroupId,car.machineType,car.carType,car.imei,car.carNO,car.simNO,
+		date_format(car.joinTime,'%Y-%m-%d') as joinTime,
+		date_format(car.activeTime,'%Y-%m-%d') as activeTime,
+		date_format(car.serviceTime,'%Y-%m-%d') as serviceTime,
+		date_format(car.platformTime,'%Y-%m-%d') as platformTime,serviceState,machineName
+	</sql>
+
+	<!-- 批量添加 -->
+	<insert id="addBatch" parameterType="java.util.List">  
+	    insert tCarFenceBound(carFenceId,carId) values  
+	    <foreach collection="list" item="item" index="index" separator="," >  
+	       (#{item.carFenceId},#{item.carId})  
+	    </foreach>  
+    </insert>
+
+	<!-- 批量删除 -->
+	<delete id="delBatch" parameterType="map">
+		delete from tCarFenceBound where carFenceId=#{carFenceId} and carId in(${carIds})
+	</delete>
+
+	<!-- 批量删除 -->
+	<delete id="delByCarFenceIdsAndCarId" parameterType="map">
+		delete from tCarFenceBound
+		<where>
+			carId = #{carId}
+			and carFenceId in
+			<foreach collection="carFenceIds" item="carFenceId" separator="," open="(" close=")">
+				#{carFenceId}
+			</foreach>
+		</where>
+	</delete>
+	
+	<!-- 根据围栏id查询 -->
+	<select id="getByCarFenceIdAndUserId" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound
+		        where carFenceId=#{carFenceId}
+		          and carId in
+		        <foreach collection="carIdList" item="carId" separator="," open="(" close=")">
+					#{carId}
+				</foreach>
+	</select>
+
+	<select id="getByCarFenceIdAndSubFlag" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select tcb.carFenceId,tcb.carId
+		from t_enterprise_join te
+		left join tcar_join tc on te.ent_id = tc.entId
+		left join tCarFenceBound tcb on tc.carId = tcb.carId
+		<where>
+			<choose>
+				<when test="subFlag != null and subFlag == 0">
+					and te.ent_id = #{entId}
+				</when>
+				<otherwise>
+					and te.parent_link like concat(#{parentLink}, '%')
+				</otherwise>
+			</choose>
+			and tcb.carFenceId=#{carFenceId}
+		</where>
+	</select>
+	
+	<!-- 根据用户id查询 -->
+	<select id="getByCarFenceId" parameterType="Long" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound where carFenceId=#{carFenceId}
+	</select>
+
+	<!-- 根据用户id和车辆id获取围栏id -->
+	<select id="getCarFenceIdsByUserIdAndCarId" parameterType="map" resultType="java.lang.Integer">
+		select cfb.carFenceId from tCarFenceBound cfb
+		left join tCarFence cf on cf.carFenceId = cfb.carFenceId
+		where cfb.carId = #{carId}
+		and cf.userId = #{userId}
+	</select>
+
+	<!-- 根据车辆id查询 -->
+	<select id="getByCarId" parameterType="Long" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound  where carId=#{carId} 
+	</select>
+	
+	<!-- 根据围栏id和车辆id查询 -->
+	<select id="getByCarFenceIdAndCarId" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound  where carFenceId=#{carFenceId} and carId=#{carId} 
+	</select>
+	
+	<!-- 根据围栏id和车辆id批量查询 -->
+	<select id="getByCarFenceIdAndCarIds" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound  where carFenceId=#{carFenceId} and carId in(${carIds})
+	</select>
+
+	<!-- 根据批量围栏id和车辆id查询 -->
+	<select id="getByCarFenceIdsAndCarId" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound
+		<where>
+			carId = #{carId}
+			and carFenceId in
+			<foreach collection="carFenceIds" item="carFenceId" separator="," open="(" close=")">
+				 #{carFenceId}
+			</foreach>
+		</where>
+	</select>
+	
+	<!-- 根据车辆电子围栏id分组查询-->
+	<select id="groupByCarFenceId" parameterType="map" resultType="com.swd.ljdw.alarm.entity.dto.mid.CarFenceSta">
+		select carFenceId,count(*) as carNum from tCarFenceBound  where carFenceId in(${carFenceIds}) group by carFenceId
+	</select>
+
+	<select id="getByCarIdsAndFencId" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound" parameterType="map">
+		select <include refid="Base_Column_List" /> from tCarFenceBound
+		where carFenceId=#{carFenceId}
+		  and carId in (${carIds})
+	</select>
+
+	<select id="queryBoundPageByFenceId" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound
+		where carFenceId=#{carFenceId}
+		order by carId
+	</select>
+
+	<select id="queryBoundPageByCarId" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select <include refid="Base_Column_List" /> from tCarFenceBound
+		where carId=#{carId}
+		order by carId
+	</select>
+
+    <select id="getCarIdsByCarFenceIdAndCarId" resultType="java.lang.Long">
+		select carId from tCarFenceBound where carFenceId = #{carFenceId}
+		<if test="carId != null"> and carId = #{carId}</if>
+	</select>
+	<select id="getBoundFenceRecord" resultType="com.swd.ljdw.alarm.entity.po.CarFenceBound">
+		select
+		t.carFenceId, t.carId
+		from tcarfencebound t
+		left join tcarfence t2 on t.carFenceId = t2.carFenceId
+		<where>
+			<if test="carFenceId != null">and t.carFenceId = #{carFenceId}</if>
+			<if test="carId != null">and t.carId = #{carId}</if>
+			<if test="fenceObjectId != null">and t2.objectId = #{fenceObjectId}</if>
+		</where>
+	</select>
+</mapper>

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.FeedbackDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		feedbackId,platform,fkIdType,fkId,state,title,contact,content,imageIds,remark,
+		date_format(feedbackTime,'%Y-%m-%d %H:%i:%s') as feedbackTime,
+		date_format(handleTime,'%Y-%m-%d %H:%i:%s') as handleTime, images, feedType, userName
+	</sql>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.Feedback">
+		insert into tFeedback(platform,fkIdType,fkId,state,title,contact,content,feedbackTime,imageIds,images,feedType,userName)
+		values (#{platform},#{fkIdType},#{fkId},#{state},#{title},#{contact},#{content},#{feedbackTime},#{imageIds}, #{images}, #{feedType}, #{userName})
+	</insert>
+	
+	<!-- 处理 -->
+	<update id="handle" parameterType="com.swd.ljdw.user.entity.pojo.Feedback">
+		update tFeedback set state=#{state},handleTime=#{handleTime},remark=#{remark} where feedbackId=#{feedbackId}
+	</update>	
+	
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tFeedback  where state=#{state} 
+		<![CDATA[and feedbackTime>=#{startTime} ]]>
+		<![CDATA[and feedbackTime<=#{endTime} ]]>
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="queryPage" parameterType="map" resultType="com.swd.ljdw.user.entity.pojo.Feedback">
+		select <include refid="Base_Column_List" /> from tFeedback  where state=#{state}
+		<if test="startTime != null"><![CDATA[and feedbackTime>=#{startTime} ]]> </if>
+		<if test="endTime != null"><![CDATA[and feedbackTime<=#{endTime} ]]> </if>
+		order by feedbackTime desc
+		limit #{rowIndex},${rowCount}
+	</select>
+
+    <select id="selectById" resultType="com.swd.ljdw.user.entity.pojo.Feedback">
+		select <include refid="Base_Column_List" /> from tFeedback where feedbackId = #{feedbackId}
+	</select>
+
+    <select id="getList" resultType="com.swd.ljdw.user.entity.pojo.Feedback" parameterType="map">
+		select
+			f.feedbackId,f.platform,f.fkIdType,f.fkId,f.state,f.title,f.contact,f.content,f.imageIds,f.remark,
+			date_format(f.feedbackTime,'%Y-%m-%d %H:%i:%s') as feedbackTime,
+			date_format(f.handleTime,'%Y-%m-%d %H:%i:%s') as handleTime, f.images, f.feedType, f.userName
+		from tFeedback f
+		<if test="entType != null and entType != 4">
+			left join t_employee em on f.fkId = em.employee_id
+			left join t_enterprise en on em.ent_id = en.ent_id
+		</if>
+		<where>
+			<if test="state != null"> and f.state = #{state} </if>
+			<if test="feedType != null"> and f.feedType = #{feedType} </if>
+			<if test="fkIdType != null"> and f.fkIdType = #{fkIdType} </if>
+			<if test="entType != null">
+				<choose>
+					<!-- 特殊处理，alarmType是出入围栏的报警类型则条件是入围栏整合后的 -->
+					<when test="entType == 0">
+						and en.ent_type = #{entType}
+					</when>
+					<when test="entType == 1">
+						and en.ent_type = #{entType}
+					</when>
+					<when test="entType == 2">
+						and en.ent_type = #{entType}
+					</when>
+					<when test="entType == 3">
+						and en.ent_type = #{entType}
+					</when>
+					<when test="entType == 4">
+						and f.fkIdType = #{entType}
+					</when>
+				</choose>
+			</if>
+			<if test="fkIdList != null and fkIdList.size() > 0">
+				and fkId in
+				<foreach item="fkId" collection="fkIdList" open="(" separator="," close=")">
+					#{fkId}
+				</foreach>
+			</if>
+			<if test="platform != null"> and f.platform = #{platform} </if>
+			<if test="userName != null and userName != ''">
+				and f.userName like CONCAT('%' , #{userName} , '%')
+			</if>
+			<if test="title != null and title != ''">
+				and f.title like CONCAT('%' , #{title} , '%')
+			</if>
+			<if test="startTime != null  and startTime != ''"><![CDATA[ and f.feedbackTime >= #{startTime} ]]> </if>
+			<if test="endTime != null and endTime != ''"><![CDATA[ and f.feedbackTime <= #{endTime} ]]> </if>
+		</where>
+		order by f.feedbackTime desc
+		limit #{offset},${pageSize}
+	</select>
+
+	<!-- wtf , Is it necessary to have so many conditions ?? -->
+	<select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+		select count(*) from tFeedback f
+		<if test="entType != null and entType != 4">
+			left join t_employee em on f.fkId = em.employee_id
+			left join t_enterprise en on em.ent_id = en.ent_id
+		</if>
+		where 1=1
+		<if test="state != null"> and f.state = #{state} </if>
+		<if test="feedType != null"> and f.feedType = #{feedType} </if>
+		<if test="fkIdType != null"> and f.fkIdType = #{fkIdType} </if>
+		<if test="entType != null">
+			<choose>
+				<!-- 特殊处理，alarmType是出入围栏的报警类型则条件是入围栏整合后的 -->
+				<when test="entType == 0">
+					and en.ent_type = #{entType}
+				</when>
+				<when test="entType == 1">
+					and en.ent_type = #{entType}
+				</when>
+				<when test="entType == 2">
+					and en.ent_type = #{entType}
+				</when>
+				<when test="entType == 3">
+					and en.ent_type = #{entType}
+				</when>
+				<when test="entType == 4">
+					and f.fkIdType = #{entType}
+				</when>
+			</choose>
+		</if>
+		<if test="fkIdList != null and fkIdList.size() > 0">
+			and fkId in
+			<foreach item="fkId" collection="fkIdList" open="(" separator="," close=")">
+				#{fkId}
+			</foreach>
+		</if>
+		<if test="platform != null"> and f.platform = #{platform} </if>
+		<if test="userName != null">
+			and f.userName like CONCAT('%' , #{userName} , '%')
+		</if>
+		<if test="title != null and title != ''">
+			and f.title like CONCAT('%' , #{title} , '%')
+		</if>
+		<if test="startTime != null and startTime != ''"><![CDATA[ and f.feedbackTime >= #{startTime} ]]> </if>
+		<if test="endTime != null and endTime != ''"><![CDATA[ and f.feedbackTime <= #{endTime} ]]> </if>
+	</select>
+
+	<select id="getPlatformOverview" resultType="com.swd.ljdw.user.entity.pojo.business.ChartDto">
+		select platform as 'name', SUM(1) AS 'value' from tFeedback  group by platform
+	</select>
+
+	<select id="getStateOverview" resultType="com.swd.ljdw.user.entity.pojo.business.ChartDto">
+		select state as 'name', SUM(1) AS 'value' from tFeedback  group by state
+	</select>
+
+	<select id="getFeedTypeOverview" resultType="com.swd.ljdw.user.entity.pojo.business.ChartDto">
+		select feedType as 'name', SUM(1) AS 'value' from tFeedback  group by feedType
+	</select>
+
+</mapper>

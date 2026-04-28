@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.general.mapper.core.LongSpanTimingMessageMapper">
+
+    <insert id="insert">
+        INSERT INTO long_span_timing_message (message_id, topic, message_body, deliver_time, create_time)
+        VALUES (#{messageId}, #{topic}, #{messageBody}, #{deliverTime}, #{createTime})
+    </insert>
+
+    <delete id="deleteById">
+        delete from long_span_timing_message
+        where message_id = #{messageId}
+    </delete>
+
+    <select id="getBeforeDateTimeAfterId" resultType="com.swd.ljdw.general.entity.pojo.LongSpanTimingMessage">
+        select message_id, topic, message_body, deliver_time, create_time
+        from long_span_timing_message
+        where deliver_time <![CDATA[ <= ]]> #{dateTime}
+        <if test="lastId != null">
+            and message_id > #{lastId}
+        </if>
+        order by message_id asc
+        limit ${batchSize}
+    </select>
+</mapper>

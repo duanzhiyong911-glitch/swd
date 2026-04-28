@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.general.mapper.core.TestGeneralMapper">
+
+    <select id="findUserByPage" resultType="com.swd.ljdw.general.entity.dto.TestGeneralPageMultiTableResDto">
+        select td.general_test_id, td.general_test_name, td.general_test_desc,
+        td.create_time, td.update_time, td.user_test_id
+        from t_test_general td
+        where 1=1
+        <if test="params.generalTestName!=null and params.generalTestName!=''">
+            and td.general_test_name like concat('%', #{params.generalTestName}, '%')
+        </if>
+        order by td.create_time desc
+    </select>
+
+
+</mapper>

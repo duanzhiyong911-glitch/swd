@@ -1,0 +1,802 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.EnterpriseDao">
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        ent_id as entId,
+        ent_name as entName,
+        ent_type as entType,
+        parent_id as parentId,
+        ent_level as entLevel,
+        parent_link as parentLink,
+        status as status,
+        account_manager_id as accountManagerId,
+        deleted,
+        create_time as createTime,
+        update_time as updateTime,
+        sub_alarm as subAlarm,
+        link_man as linkMan,
+        phone,
+        address,
+        email,
+        remark,
+        image_url as imageUrl
+    </sql>
+    <insert id="insert">
+        insert into t_enterprise(ent_id, ent_name, ent_type,
+                                 parent_id, ent_level, parent_link,
+                                 status, account_manager_id,
+                                <if test="linkMan!=null and linkMan!=''">link_man,</if>
+                                <if test="phone!=null and phone!=''">phone,</if>
+                                <if test="address!=null and address!=''">address,</if>
+                                <if test="email!=null and email!=''">email,</if>
+                                <if test="remark!=null and remark!=''">remark,</if>
+                                 create_time, update_time)
+        values(#{entId}, #{entName}, #{entType},
+               #{parentId}, #{entLevel}, #{parentLink},
+               #{status}, #{accountManagerId},
+                <if test="linkMan!=null and linkMan!=''">#{linkMan},</if>
+                <if test="phone!=null and phone!=''">#{phone},</if>
+                <if test="address!=null and address!=''">#{address},</if>
+                <if test="email!=null and email!=''">#{email},</if>
+                <if test="remark!=null and remark!=''">#{remark},</if>
+               #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="delete">
+        update t_enterprise
+        set deleted = 1, update_time = #{updateTime}
+        where ent_id = #{entId}
+    </update>
+
+    <update id="update">
+        update t_enterprise
+        <set>
+            update_time = #{updateTime},
+            <if test="entName!=null and entName!=''">ent_name = #{entName},</if>
+            <if test="entType!=null">ent_type = #{entType},</if>
+            <if test="accountManagerId!=null">account_manager_id = #{accountManagerId},</if>
+            <if test="status!=null">status = #{status},</if>
+            <if test="linkMan!=null">link_man = #{linkMan},</if>
+            <if test="phone!=null">phone = #{phone},</if>
+            <if test="address!=null">address = #{address},</if>
+            <if test="email!=null">email = #{email},</if>
+            <if test="remark!=null">remark = #{remark},</if>
+        </set>
+        where ent_id = #{entId}
+    </update>
+
+    <update id="transfer">
+        update t_enterprise
+        <set>
+            update_time = #{updateTime},
+            parent_link = <foreach collection="list" item="ent" open="case ent_id " close=" end" separator=" ">when #{ent.entId} then #{ent.parentLink}</foreach>,
+            ent_level = <foreach collection="list" item="ent" open="case ent_id " close=" end" separator=" ">when #{ent.entId} then #{ent.entLevel}</foreach>,
+        </set>
+        where ent_id =
+            <foreach collection="list" item="ent" open="(" separator="," close=")">
+                #{ent.entId}
+            </foreach>
+    </update>
+
+    <update id="updateParent">
+        update t_enterprise
+        set update_time = #{updateTime},
+            parent_id = #{parentId},
+            parent_link = #{parentLink},
+            ent_level = #{entLevel}
+        where ent_id = #{entId}
+    </update>
+    <update id="updateEntSwitch">
+        update t_enterprise
+        set status = #{entSwitch}
+        where ent_id = #{entId}
+    </update>
+    <update id="updateSubAlarm">
+        update t_enterprise
+        set subAlarm = #{subAlarm}
+        where ent_id = #{entId}
+    </update>
+    <update id="updateInfo">
+        update t_enterprise set ent_name = #{entName}
+        where ent_id = #{entId}
+    </update>
+    <update id="updateImageUrl">
+        update t_enterprise set image_url = #{url}
+        where ent_id = #{entId}
+    </update>
+
+    <select id="getEnterpriseByEmployee" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select t_enterprise.ent_id,
+               t_enterprise.ent_name,
+               t_enterprise.ent_type,
+               t_enterprise.parent_id,
+               t_enterprise.ent_level,
+               t_enterprise.parent_link,
+               t_enterprise.status,
+               t_enterprise.account_manager_id,
+               t_enterprise.deleted,
+               t_enterprise.create_time,
+               t_enterprise.update_time
+        from t_enterprise
+            join t_employee on t_enterprise.ent_id = t_employee.ent_id
+        where t_employee.employee_id = #{employeeId}
+          and t_enterprise.deleted = 0
+    </select>
+
+    <select id="getAllSubBriefInfoList" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id, ent_name, ent_type, parent_id, ent_level
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+          and deleted = 0
+        order by ent_level asc
+    </select>
+
+    <select id="hasSub" resultType="java.lang.Integer">
+        select count(*)
+        from t_enterprise
+        where parent_id = #{entId}
+          and deleted = 0
+        limit 1
+    </select>
+
+    <select id="getParentLink" resultType="java.lang.String">
+        select parent_link
+        from t_enterprise
+        where ent_id = #{entId}
+            and deleted = 0
+    </select>
+
+    <select id="getDirectlySubPage" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               status,
+               account_manager_id,
+               create_time
+        from t_enterprise
+        where parent_id = #{reqDto.entId}
+        <if test="reqDto.entType !=null">
+            and ent_type = #{reqDto.entType}
+        </if>
+        <if test="reqDto.status !=null">
+            and status = #{reqDto.status}
+        </if>
+        <if test="reqDto.subEntNamePrefix!=null and reqDto.subEntNamePrefix!=''">
+            and ent_name like concat(#{reqDto.subEntNamePrefix}, '%')
+        </if>
+        and deleted = 0
+    </select>
+
+    <select id="getLevelInfoById" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id, ent_level, parent_link
+        from t_enterprise
+        where ent_id = #{entId}
+          and deleted = 0
+    </select>
+
+    <select id="getAllSubLevelInfoList" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id, parent_id
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+          and deleted = 0
+    </select>
+
+    <select id="getById" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status,
+               account_manager_id,
+               image_url,
+               link_man,
+               phone,
+               address,
+               email,
+               remark,
+               deleted,
+               create_time,
+               update_time
+        from t_enterprise
+        where ent_id = #{entId}
+          and deleted = 0
+    </select>
+
+    <select id="exist" resultType="java.lang.Integer">
+        select 1
+        from t_enterprise
+        where ent_id = #{entId}
+        and deleted = 0
+    </select>
+    <select id="selectEnterpriseDetailInfo"
+            resultType="com.swd.ljdw.user.entity.dto.res.enterprise.EnterpriseDetailInfoVo">
+        select
+            tse.ent_id as entId,
+            tse.ent_name as entName,
+            tse.ent_type as entType,
+            tse.link_Man as linkMan,
+            tse.phone as phone,
+            t.user_name as userName,
+            tse.address as address,
+            tse.email as email,
+            tse.remark as remark,
+            t.nick_name as name
+        from t_enterprise  tse
+            join t_employee  t on tse.ent_id = t.ent_id
+            join t_user_role on t_user_role.user_id = t.employee_id
+            join t_role on t_user_role.role_id = t_role.role_id
+        where tse.ent_id = #{entId}
+          and t_role.type = 1
+          and tse.deleted = 0
+    </select>
+    <select id="getEnterpriseByEntId" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select <include refid="Base_Column_List"></include>
+        from t_enterprise
+        where ent_id = #{entId}
+        and deleted = 0
+    </select>
+    <select id="selectEnterpriseInfo" resultType="com.swd.ljdw.api.pojo.user.enterprise.EnterpriseInfoVo">
+        select
+            parent.ent_name as immediateSuperior,
+            tse.ent_id as entId,
+            tse.ent_name as entName,
+            tse.ent_type as entType,
+            tse.link_man as linkMan,
+            tse.phone as phone,
+            admin.user_name as userName,
+            tse.create_time as createTime,
+            tse.status as status
+        from t_enterprise  tse
+            join t_employee admin on admin.ent_id = tse.ent_id
+            join t_user_role on t_user_role.user_id = admin.employee_id
+            join t_role on t_role.role_id = t_user_role.role_id
+            left join t_enterprise parent on parent.ent_id = tse.parent_id
+        <where>
+            tse.deleted = 0
+            and t_role.type = 1
+            <choose>
+                <when test="params.subFlag">
+                    and tse.parent_link like concat((select par.parent_link from t_enterprise par where par.ent_id = #{params.entId}), '%')
+                    and tse.ent_id != #{params.entId}
+                </when>
+                <otherwise>
+                    and tse.parent_id = #{params.entId}
+                </otherwise>
+            </choose>
+            <if test="params.entName != null">
+                and (tse.ent_name like concat('%', #{params.entName}, '%') or admin.user_name like concat('%', #{params.entName}, '%') )
+            </if>
+            <if test="params.entType != null">
+                and tse.ent_type = #{params.entType}
+            </if>
+            <if test="params.startTime != null">
+                and tse.create_time >= #{params.startTime}
+            </if>
+            <if test="params.endTime != null">
+                and tse.create_time &lt;= #{params.endTime}
+            </if>
+            <if test="params.status != null">
+                and tse.status = #{params.status}
+            </if>
+        </where>
+        order by tse.create_time
+        <if test="params.asc != null and params.asc">
+            asc
+        </if>
+        <if test="params.asc == null or !params.asc">
+            desc
+        </if>
+    </select>
+    <select id="getAllChild" resultType="java.lang.Long">
+        select ent_id from t_enterprise where parent_link like CONCAT(#{parentLink},'%') and deleted = 0
+    </select>
+    <select id="getEnterpriseByParent" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status,
+               account_manager_id,
+               deleted,
+               create_time,
+               update_time
+        from t_enterprise
+        where parent_id = #{entId}
+          and deleted = 0
+    </select>
+    <select id="getEnterpriseByParentId"
+            resultType="com.swd.ljdw.user.entity.pojo.vo.BelongCustomersVo">
+        select ent.ent_id as entId,
+               ent.ent_name as entName,
+               ent.ent_type as entType,
+               emp.user_name as userName,
+               ent.link_man as linkMan,
+               ent.phone as phone,
+               emp.nick_name as accountManage
+        from t_enterprise ent
+            join t_employee emp on ent.ent_id = emp.ent_id
+            join t_user_role on t_user_role.user_id = emp.employee_id
+            join t_role on t_user_role.role_id = t_role.role_id
+        where parent_id = #{parentId}
+          and ent.deleted = 0
+          and t_role.type = 1
+    </select>
+
+    <select id="queryByEntName" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise
+        <where>
+            parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+            and ent_name like concat('%', #{condition}, '%')
+            and deleted = 0
+        </where>
+        <if test="size != null">
+            limit #{size}
+        </if>
+    </select>
+
+    <select id="queryByEntNameOne" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise
+        <where>
+            parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+            and ent_name = #{condition}
+            and deleted = 0
+        </where>
+        limit 1
+    </select>
+
+    <select id="queryAllChildrenByEntId" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise
+        <where>
+            parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+            and deleted = 0
+        </where>
+    </select>
+    <select id="queryChildrenByEntId" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise
+        <where>
+            parent_link = #{parentLink}
+            and deleted = 0
+        </where>
+    </select>
+
+    <select id="countQueryChildrenByCondition" resultType="long">
+        select
+        count(*)
+        from t_enterprise tn
+        left join t_employee te on tn.ent_id = te.ent_id
+        <where>
+            tn.parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+            and tn.deleted = 0
+            <if test="condition != null and condition.length() != 0">
+              and (tn.ent_name like concat('%', #{condition}, '%') or te.user_name like concat('%', #{condition}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="countDirectChildNum" resultType="long">
+        select
+        count(*)
+        from t_enterprise
+        <where>
+            parent_id  = #{parentEntId}
+            and deleted = 0
+        </where>
+    </select>
+
+    <select id="queryChildrenByCondition" resultType="com.swd.ljdw.user.entity.po.EmployeeEnterprise">
+        select
+
+            tn.ent_id as entId,
+            tn.ent_name as entName,
+            tn.ent_type as entType,
+            tn.parent_id as parentId,
+            tn.ent_level as entLevel,
+            tn.parent_link as parentLink,
+            tn.status as status,
+            tn.account_manager_id as accountManagerId,
+            tn.deleted,
+            tn.create_time as createTime,
+            tn.update_time as updateTime,
+            tn.sub_alarm as subAlarm,
+            tn.link_man as linkMan,
+            tn.phone,
+            tn.address,
+            tn.email,
+            tn.remark,
+            tn.image_url as imageUrl,
+            te.employee_id as employeeId,
+            te.user_name as userName
+        from t_enterprise tn
+        left join t_employee te on tn.ent_id = te.ent_id
+        <where>
+            tn.parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+            and tn.deleted = 0
+            <if test="condition != null and condition.length() != 0">
+                and (tn.ent_name like concat('%',#{condition,jdbcType=VARCHAR}, '%') or te.user_name like concat('%',#{condition,jdbcType=VARCHAR}, '%'))
+            </if>
+
+        </where>
+        limit #{offset},${pageSize}
+    </select>
+
+
+    <select id="getSubBriefInfoListByNoAdmin" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id, ent_name, ent_type, parent_id, ent_level
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+        and account_manager_id = #{employeeId}
+          and deleted = 0
+        order by ent_level asc
+    </select>
+
+    <select id="getEnterpriseOrAdmin" resultType="com.swd.ljdw.user.entity.dto.res.GetEnterpriseOrAdminResDto">
+        select t_enterprise.ent_id, ent_name, user_name
+        from t_enterprise
+                 join t_employee on t_enterprise.ent_id = t_employee.ent_id
+                 join t_user_role on t_user_role.user_id = t_employee.employee_id
+                join t_role on t_role.role_id = t_user_role.role_id
+        where
+            <choose>
+                <when test="subFlag">
+                    t_enterprise.parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+                </when>
+                <otherwise>
+                    (t_enterprise.parent_id = ${entId} or t_enterprise.ent_id = #{entId})
+                </otherwise>
+            </choose>
+        <if test="queryStr != null and queryStr.length() != 0">
+          and (ent_name like concat('%', #{queryStr,jdbcType=VARCHAR}, '%') or user_name like concat('%', #{queryStr,jdbcType=VARCHAR}, '%'))
+        </if>
+        and t_role.type = 1
+        and t_enterprise.deleted = 0
+        <if test="limitSize != null">
+          limit #{limitSize}
+        </if>
+    </select>
+    <select id="getEnterpriseChangeInfoById"
+            resultType="com.swd.ljdw.api.pojo.user.enterprise.RemoteEnterpriseChangeInfoResDto">
+        select t_enterprise.ent_id,
+               t_department.dept_id
+        from t_enterprise
+                 join t_department on t_enterprise.ent_id = t_department.ent_id
+        where t_department.parent_id = -1
+          and t_department.ent_id = #{entId}
+          and t_enterprise.deleted = 0
+    </select>
+
+    <select id="getAllChildEntId" resultType="java.lang.Long">
+        select ent_id
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+    </select>
+    <select id="getParentEnterpriseInfo" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select
+        <include refid="Base_Column_List"/>
+        from t_enterprise where ent_id = (select parent_id from t_enterprise where ent_id = #{entId} and deleted = 0) and deleted = 0
+    </select>
+
+    <select id="getParentEntId" resultType="java.lang.Long">
+        select parent_id from t_enterprise where ent_id = #{entId} and deleted = 0
+    </select>
+
+    <select id="getChildInMonth" resultType="java.lang.Integer">
+        select count(1) from t_enterprise where parent_link like CONCAT(#{parentLink},'%')  and create_time>=#{firstDay} and deleted = 0
+    </select>
+    <select id="getALlEntId" resultType="java.lang.Long">
+        select ent_id from t_enterprise where deleted = 0
+    </select>
+
+    <select id="getAllObjectDto" resultType="com.swd.ljdw.user.entity.dto.mid.ObjectDto">
+        select ent_id as objectId, parent_id as parentId from t_enterprise where deleted = 0
+    </select>
+
+    <select id="getOwnerList" resultType="com.swd.ljdw.user.entity.dto.res.GetOwnerListResDto">
+        select t_enterprise.ent_id,
+               t_enterprise.ent_name,
+               t_employee.user_name,
+               t_employee.nick_name,
+               t_enterprise.phone
+        from t_enterprise
+                 left join t_employee on t_enterprise.ent_id = t_employee.ent_id
+                 left join t_user_role on t_user_role.user_id = t_employee.employee_id
+                 left join t_role on t_user_role.role_id = t_role.role_id
+        where t_enterprise.ent_id in (
+            <foreach collection="list" item="entId" separator=",">
+                #{entId}
+            </foreach>
+            )
+          and t_role.role_perm in ('tob_swd_super_admin', 'tob_govt_super_admin', 'tob_agent_super_admin', 'tob_common_user_super_admin')
+        and t_enterprise.deleted = 0
+    </select>
+    <select id="getList" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status,
+               account_manager_id,
+               link_man,
+               phone,
+               deleted,
+               create_time,
+               update_time
+        from t_enterprise
+        where ent_id in (
+            <foreach collection="list" item="entId" separator=",">
+                #{entId}
+            </foreach>
+            )
+        and deleted = 0
+        order by ent_level asc
+    </select>
+    <select id="getByAccountManagerId" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id
+        from t_enterprise
+        where account_manager_id = #{employeeId}
+          and deleted = 0
+    </select>
+    <select id="getEntIdAfterId" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id, parent_link
+        from t_enterprise
+        where deleted = 0
+        <if test="lastEntId != null">
+         and ent_id > #{lastEntId}
+        </if>
+        order by ent_id asc
+        limit #{batchSize}
+    </select>
+    <select id="filterSubEnt" resultType="java.lang.Long">
+        select ent_id
+        from t_enterprise
+        where ent_id in (
+            <foreach collection="entIdList" item="item" separator=",">
+                #{item}
+            </foreach>
+        )
+        and parent_link like concat((select parent_link from t_enterprise where ent_id = #{entId}), '%')
+    </select>
+
+    <select id="getEnterpriseByParentIdList" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select <include refid="Base_Column_List"/>
+        from t_enterprise
+        where parent_id in (
+            <foreach collection="parentIdList" item="parentId" separator=",">
+                #{parentId}
+            </foreach>
+        )
+        and deleted = 0
+    </select>
+    <select id="getMaxEntLevel" resultType="java.lang.Integer">
+        select max(ent_level)
+        from t_enterprise
+        where deleted = 0
+    </select>
+    <select id="getEntIdOfEntLevel" resultType="java.lang.Long">
+        select ent_id
+        from t_enterprise
+        where deleted = 0
+        and ent_level = #{entLevel}
+    </select>
+
+    <select id="getEnterpriseByEntType" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select <include refid="Base_Column_List"/>
+        from t_enterprise
+        where ent_type =  #{entType}
+    </select>
+    <select id="getEntList" resultType="com.swd.ljdw.api.pojo.user.enterprise.RemoteEnterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status,
+               account_manager_id,
+               image_url,
+               sub_alarm,
+               deleted,
+               create_time,
+               update_time
+        from t_enterprise
+        limit #{offset},#{pageSize}
+    </select>
+    <select id="getAdminAndBizUserIds" resultType="java.lang.Long">
+        select ent_id from t_enterprise
+        <if test="offset != null and pageSize != null">
+            order by ent_id
+            limit #{offset},${pageSize}
+        </if>
+    </select>
+    <select id="getIndexParentLinkStr" resultType="java.lang.String">
+        select parent_link from t_enterprise where ent_id = #{entId}
+    </select>
+    <select id="getAllSubEntByParentLink" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+        ent_name,
+        ent_type,
+        parent_id,
+        ent_level,
+        parent_link,
+        status,
+        account_manager_id,
+        link_man,
+        phone,
+        deleted,
+        create_time,
+        update_time
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+        and deleted = 0
+        order by ent_level asc
+    </select>
+
+    <select id="getAllSubBaseEntByParentLink" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+          and deleted = 0
+        <if test="entLevel != null">
+            <![CDATA[ and ent_level <= #{entLevel} ]]>
+        </if>
+        order by ent_level asc
+    </select>
+
+    <select id="getSubChild" resultType="java.lang.Long">
+        select ent_id from t_enterprise where parent_id = #{entId} and deleted = 0
+    </select>
+    <select id="getAllEnterpriseJoin"
+            resultType="com.swd.ljdw.commons.pojo.sync.EnterpriseJoin">
+        select ent_id as entId, parent_link as parentLink, create_time as createTime, update_time as updateTime
+        from t_enterprise
+    </select>
+    <select id="getUserCountList" resultType="com.swd.ljdw.api.pojo.user.RemoteUserCountForSaleArchive">
+        select count(*) as userCount, parent_id as objectId
+        from t_enterprise
+        where parent_id != -1
+        and deleted = 0
+        group by parent_id
+        order by null
+    </select>
+    <select id="getParentUserInfoForApi"
+            resultType="com.swd.ljdw.api.pojo.user.enterprise.GetParentUserInfoResDto">
+        select
+            tse.ent_id as entId,
+            tse.parent_id as parentId,
+            tse.ent_type as entType,
+            t.user_name as userName,
+            tse.create_time as createTime,
+            tse.update_time as updateTime,
+            tse.ent_name as entName,
+            tse.link_man as linkMan,
+            tse.phone as phone,
+            tse.email as email,
+            tse.address as address,
+            tse.image_url as imageUrl,
+            tse.remark as remark,
+            t.subAlarm as subAlarm,
+            tse.status as status,
+            t.time_zone as timeZone,
+            t.lang as lang,
+            tse.parent_link as parentLink
+        from t_enterprise  tse
+         join t_employee  t on tse.ent_id = t.ent_id
+         join t_user_role on t_user_role.user_id = t.employee_id
+         join t_role on t_user_role.role_id = t_role.role_id
+        where tse.ent_id = #{entId}
+          and t_role.type = 1
+          and tse.deleted = 0
+    </select>
+    <select id="getEnterpriseByName" resultType="com.swd.ljdw.user.entity.po.Enterprise">
+        select ent_id,
+               ent_name,
+               ent_type,
+               parent_id,
+               ent_level,
+               parent_link,
+               status,
+               account_manager_id,
+               link_man,
+               phone,
+               deleted,
+               create_time,
+               update_time
+        from t_enterprise
+        where ent_name = #{entName}
+          and deleted = 0
+        order by ent_level asc
+    </select>
+    <select id="getParentUserInfoForApi"
+            resultType="com.swd.ljdw.api.pojo.user.enterprise.GetParentUserInfoResDto">
+        select
+            tse.ent_id as entId,
+            tse.parent_id as parentId,
+            tse.ent_type as entType,
+            t.user_name as userName,
+            tse.create_time as createTime,
+            tse.update_time as updateTime,
+            tse.ent_name as entName,
+            tse.link_man as linkMan,
+            tse.phone as phone,
+            tse.email as email,
+            tse.address as address,
+            tse.image_url as imageUrl,
+            tse.remark as remark,
+            t.subAlarm as subAlarm,
+            tse.status as status,
+            t.time_zone as timeZone,
+            t.lang as lang,
+            tse.parent_link as parentLink
+        from t_enterprise  tse
+         join t_employee  t on tse.ent_id = t.ent_id
+         join t_user_role on t_user_role.user_id = t.employee_id
+         join t_role on t_user_role.role_id = t_role.role_id
+        where tse.ent_id = #{entId}
+          and t_role.type = 1
+          and tse.deleted = 0
+    </select>
+
+    <select id="countAllChildrenDeviceByCreateTime" resultType="Long">
+        select count(*)
+        from t_enterprise
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+          and create_time > #{createTime}
+          and deleted = 0
+    </select>
+
+    <select id="countChildren" resultType="Integer">
+        select count(*)
+        from t_enterprise
+        <where>
+            <choose>
+                <when test="subFlag">
+                    and parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+                </when>
+                <otherwise>
+                    and ent_id = #{entId}
+                </otherwise>
+            </choose>
+            and deleted = 0
+        </where>
+        order by ent_level asc
+    </select>
+
+    <select id="countIncreaseCountThisMonth" resultType="Integer">
+        select count(*)
+        from t_enterprise
+        <where>
+            <choose>
+                <when test="subFlag">
+                    and parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+                </when>
+                <otherwise>
+                    and ent_id = #{entId}
+                </otherwise>
+            </choose>
+            and create_time > #{firstDay}
+            and deleted = 0
+        </where>
+    </select>
+
+
+</mapper>

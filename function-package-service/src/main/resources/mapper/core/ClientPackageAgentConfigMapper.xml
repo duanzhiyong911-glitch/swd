@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.PackageAgentConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.function.pack.entity.pojo.Package.ClientPackageAgentConfig">
+        <id column="id" property="id"/>
+        <result column="ent_id" property="entId"/>
+        <result column="ent_type" property="entType"/>
+        <result column="ent_name" property="entName"/>
+        <result column="ent_parent_id" property="entParentId"/>
+        <result column="pack_id" property="packId"/>
+        <result column="agent_price" property="agentPrice"/>
+        <result column="sale_price" property="salePrice"/>
+        <result column="discount" property="discount"/>
+        <result column="onSale" property="onSale"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        ent_id as entId,
+        ent_type as entType,
+        ent_name as entName,
+        ent_parent_id as entParentId,
+        pack_id as packId,
+        agent_price as agentPrice,
+        sale_price as salePrice,
+        discount,
+        on_sale as onSale,
+        create_time as createTime,
+        update_time as updateTime
+    </sql>
+
+    <select id="getClientAgentConfigList"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.ClientPackageAgentListVO">
+        SELECT
+        ccp.pack_id as packId,
+        ccp.pack_name as packName,
+        ccp.pack_type as packType,
+        ccp.start_time as startTime,
+        ccp.end_time as endTime,
+        ccp.guiding_price as guidingPrice,
+        cac.id,
+        cac.ent_id as entId,
+        cac.agent_price as agentPrice,
+        cac.sale_price as salePrice,
+        cac.ent_name as entName,
+        cac.ent_parent_id as entParentId
+        FROM client_package ccp
+        JOIN client_package_agent_config cac ON ccp.pack_id = cac.pack_id
+        <where>
+            and cac.deleted = 0 and ccp.deleted = 0
+            <if test="agentConfigDTO.packType!=null">
+                and ccp.pack_type = #{agentConfigDTO.packType}
+            </if>
+            <if test=" parentId != null">
+                and cac.ent_parent_id = #{parentId}
+            </if>
+            <if test="packId!=null">
+                and cac.pack_id = #{packId}
+            </if>
+            <if test="agentConfigDTO.serviceProviderId != null">
+                and cac.ent_id = #{agentConfigDTO.serviceProviderId}
+            </if>
+            <if test="agentConfigDTO.packName!=null and agentConfigDTO.packName!=''">
+                and ccp.pack_name LIKE CONCAT('%',#{agentConfigDTO.packName},'%')
+            </if>
+            <if test="agentConfigDTO.pageIndex != null and agentConfigDTO.pageSize != null">
+                limit #{agentConfigDTO.pageIndex},#{agentConfigDTO.pageSize}
+            </if>
+        </where>
+    </select>
+
+    <select id="getClientAgentConfigCount" resultType="java.lang.Long">
+        SELECT
+        count(*)
+        FROM client_package ccp
+        JOIN client_package_agent_config cac ON ccp.pack_id = cac.pack_id
+        <where>
+            and cac.deleted = 0 and ccp.deleted = 0
+            <if test="agentConfigDTO.packType!=null">
+                and ccp.pack_type = #{agentConfigDTO.packType}
+            </if>
+            <if test="agentConfigDTO.packName!=null and agentConfigDTO.packName!=''">
+                and ccp.pack_name LIKE CONCAT('%',#{agentConfigDTO.packName},'%')
+            </if>
+            <if test="agentConfigDTO.serviceProviderId != null">
+                and cac.ent_id = #{agentConfigDTO.serviceProviderId}
+            </if>
+        </where>
+    </select>
+    <select id="getClientAgentConfig"
+            resultType="com.swd.ljdw.function.pack.entity.pojo.Package.vo.ClientPackageAgentListVO">
+        select cac.id,
+               cac.ent_id as entId,
+               cac.ent_type as entType,
+               cac.pack_id as packId,
+               cac.agent_price as agentPrice,
+               cac.sale_price as salePrice,
+               cac.discount,
+               cac.on_sale as onSale,
+               cac.create_time as createTime,
+               cac.update_time as updateTime,
+               ccp.pack_name as packName
+        from client_package_agent_config cac
+        inner join client_package ccp on cac.pack_id = ccp.pack_id
+        where
+            cac.pack_id = #{packId}
+            and cac.ent_id = #{serviceProviderId}
+            and cac.deleted = 0
+            and ccp.deleted = 0
+    </select>
+
+</mapper>

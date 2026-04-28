@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.location.mapper.loc.CarPowerStatisticsDao">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        imei, chargingStatus, startPowerPercent, chargingStartTime, endPowerPercent,
+        chargingEndTime, lon, lat, createTime, updateTime
+    </sql>
+    <insert id="insert">
+        insert into car_power_statistics(id, imei, chargingStatus, startPowerPercent, chargingStartTime, endPowerPercent,
+                                         chargingEndTime, lon, lat, createTime, updateTime)
+        values(99999999, #{imei},#{chargingStatus},#{startPowerPercent},#{chargingStartTime},#{endPowerPercent},#{chargingEndTime},#{lon},#{lat},#{createTime},#{updateTime})
+    </insert>
+
+    <select id="getList"  resultType="com.swd.ljdw.location.entity.dto.business.CarPowerStatisticsVo">
+        select <include refid="Base_Column_List" />
+        from car_power_statistics
+        <where>
+            <foreach collection="imeis" item="imei" open="imei in (" separator="," close=")">
+                #{imei}
+            </foreach>
+            <if test="startTime != null and startTime != ''"><![CDATA[ and chargingStartTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and chargingStartTime <= #{endTime} ]]> </if>
+            and startPowerPercent - endPowerPercent != 0
+        </where>
+        order by createTime desc
+        limit #{offset},#{pageSize}
+    </select>
+
+    <select id="getListCount"  resultType="Integer">
+        select count(*)
+        from car_power_statistics
+        <where>
+            <foreach collection="imeis" item="imei" open="imei in (" separator="," close=")">
+                #{imei}
+            </foreach>
+            <if test="startTime != null and startTime != ''"><![CDATA[ and chargingStartTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and chargingStartTime <= #{endTime} ]]> </if>
+            and startPowerPercent - endPowerPercent != 0
+        </where>
+    </select>
+
+    <select id="getByImei" resultType="com.swd.ljdw.location.entity.dto.business.CarPowerStatisticsVo">
+        select <include refid="Base_Column_List" />
+        from car_power_statistics
+        <where>
+            imei = #{imei}
+            <if test="startTime != null and startTime != ''"><![CDATA[ and chargingStartTime >= #{startTime} ]]> </if>
+            <if test="endTime != null and endTime != ''"><![CDATA[ and chargingStartTime <= #{endTime} ]]> </if>
+            and startPowerPercent - endPowerPercent != 0
+        </where>
+        order by createTime desc
+    </select>
+
+</mapper>

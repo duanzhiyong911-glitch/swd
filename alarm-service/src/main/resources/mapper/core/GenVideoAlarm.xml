@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.GenVideoAlarmMapper">
+
+    <resultMap id="genVideoAlarmRM" type="com.swd.ljdw.alarm.entity.po.GenVideoAlarm">
+        <id column="alarm_type" property="alarmType"/>
+        <id column="speed" property="speed"/>
+        <id column="point_time" property="pointTime"/>
+        <id column="dir" property="dir"/>
+        <id column="lon" property="lon"/>
+        <id column="lat" property="lat"/>
+        <id column="remark" property="remark"/>
+        <id column="sta_time" property="staTime"/>
+    </resultMap>
+
+    <select id="queryAll" resultMap="genVideoAlarmRM">
+        select * from t_gen_video_alarm
+    </select>
+
+    <select id="queryAllV2" resultMap="genVideoAlarmRM">
+        select * from t_gen_video_alarm_v2
+    </select>
+
+</mapper>

@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.ClientImeiImportRecordDao">
+
+    <sql id="base_column">
+        batch_num, imei, pack_id, pack_type, pack_name, target_user_id, operate_user_id, operate_user, operate_account,
+            machineTypeId, machineTypeName, machineName, create_time
+    </sql>
+
+    <sql id="select_column">
+        COUNT(batch_num) deviceNums,
+        batch_num batchNum,
+        imei imei,
+        pack_id packId,
+        pack_type packType,
+        pack_name packName,
+        target_user_id targetUserId,
+        operate_user operateUser,
+        operate_account operateAccount,
+        operate_user_id operateUserId,
+        create_time createTime
+    </sql>
+
+    <select id="getMaxBatchNum" resultType="java.lang.Long">
+        select max(batch_num) from client_imei_import_record
+    </select>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into client_imei_import_record(
+        <include refid="base_column"/>
+        )values
+        <foreach collection="list" separator="," item="item">
+            (
+            #{item.batchNum},
+            #{item.imei},
+            #{item.packId},
+            #{item.packType},
+            #{item.packName},
+            #{item.targetUserId},
+            #{item.operateUserId},
+            #{item.operateUser},
+            #{item.operateAccount},
+            #{item.machineTypeId},
+            #{item.machineTypeName},
+            #{item.machineName},
+            #{item.createTime}
+            )
+        </foreach>
+
+
+    </insert>
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.pojo.vo.ClientImeiImportRecordVo">
+        select
+        tmp.count deviceNums,
+        iir.batch_num batchNum,
+        iir.imei imei,
+        iir.pack_id packId,
+        iir.pack_type packType,
+        iir.pack_name packName,
+        iir.target_user_id targetUserId,
+        iir.operate_user operateUser,
+        iir.operate_account operateAccount,
+        iir.operate_user_id operateUserId,
+        iir.create_time createTime
+        from client_imei_import_record iir ,  (
+        select max(id) as id ,count(1) as count ,max(create_time) as create_time from client_imei_import_record
+        <where>
+            <if test="startTime != null and endTime != null">
+                and create_time between #{startTime} and #{endTime}
+            </if>
+            <if test="packName != null and packName != ''">
+                and pack_name like CONCAT('%',#{packName},'%')
+            </if>
+            <if test="batchNum != null and batchNum != ''">
+                and batch_num = #{batchNum}
+            </if>
+            <if test="operateAccount != null and operateAccount != ''">
+                and operate_account = #{operateAccount}
+            </if>
+            <if test="userId != null">
+                and operate_user_id = #{userId}
+            </if>
+            <if test="targetUserId != null">
+                and target_user_id = #{targetUserId}
+            </if>
+        </where>
+        group by batch_num
+        order by create_time desc
+        limit #{offset},${pageSize} ) tmp where iir.id = tmp.id
+
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer">
+        select count(1) from (
+            select batch_num
+            from client_imei_import_record
+            <where>
+                <if test="startTime != null and endTime != null">
+                    and create_time between #{startTime} and #{endTime}
+                </if>
+                <if test="packName != null and packName != ''">
+                    and pack_name like CONCAT('%',#{packName},'%')
+                </if>
+                <if test="batchNum != null and batchNum != ''">
+                    and batch_num = #{batchNum}
+                </if>
+                <if test="operateAccount != null and operateAccount != ''">
+                    and operate_account = #{operateAccount}
+                </if>
+                <if test="userId != null">
+                    and operate_user_id = #{userId}
+                </if>
+                <if test="targetUserId != null">
+                    and target_user_id = #{targetUserId}
+                </if>
+            </where>
+            group by batch_num
+        ) t
+    </select>
+
+    <select id="getExportList" resultType="com.swd.ljdw.device.entity.pojo.vo.ClientImeiImportRecordVo">
+        select <include refid="select_column"/>
+        from client_imei_import_record
+        <where>
+            <if test="startTime != null and endTime != null">
+                and create_time between #{startTime} and #{endTime}
+            </if>
+            <if test="packName != null and packName != ''">
+                and pack_name like CONCAT('%',#{packName},'%')
+            </if>
+            <if test="batchNum != null and batchNum != ''">
+                and batch_num = #{batchNum}
+            </if>
+            <if test="operateAccount != null and operateAccount != ''">
+                and operate_account = #{operateAccount}
+            </if>
+            <if test="userId != null">
+                and operate_user_id = #{userId}
+            </if>
+            <if test="targetUserId != null">
+                and target_user_id = #{targetUserId}
+            </if>
+        </where>
+        group by batch_num
+        order by create_time desc
+    </select>
+
+    <select id="getDetailByBatchNum" resultType="com.swd.ljdw.device.entity.dto.ClientImeiImportRecordQueryDTO">
+        select batch_num ,imei, machineTypeId, machineTypeName, machineName
+        from client_imei_import_record
+        <where>
+            <if test="batchNum != null">
+                and batch_num = #{batchNum}
+            </if>
+            <if test="imei != null and imei != ''">
+                and imei like CONCAT('%' , #{imei} , '%')
+            </if>
+        </where>
+        order by create_time desc
+        limit #{offset},${pageSize}
+    </select>
+
+    <select id="getDetailCount" resultType="java.lang.Integer">
+        select count(*)
+        from client_imei_import_record
+        <where>
+            <if test="batchNum != null">
+                and batch_num = #{batchNum}
+            </if>
+            <if test="imei != null and imei != ''">
+                and imei like CONCAT('%' , #{imei} , '%')
+            </if>
+        </where>
+    </select>
+
+</mapper>

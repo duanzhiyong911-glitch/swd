@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.UserPushInfoMapper">
+
+    <select id="getPushInfo" resultType="com.swd.ljdw.alarm.entity.po.UserPushInfo">
+        select isOpen,ring,disturb,alarmNotify,orderNotify,voiceNotify,offLineNotify,siteMsgPushFlag
+        from tUserPushInfo where fkId = #{fkId} and fkIdType = #{fkIdType}
+    </select>
+
+    <select id="getPushInfos" resultType="com.swd.ljdw.alarm.entity.po.UserPushInfo">
+        select fkId,fkIdType,isOpen,ring,disturb,alarmNotify,orderNotify,voiceNotify,offLineNotify,siteMsgPushFlag
+        from tUserPushInfo
+        where fkId in
+        <foreach collection="pushTypeDtos" item="item" open="(" separator="," close=")">
+            #{item.fkId}
+        </foreach>
+         and fkIdType in
+        <foreach collection="pushTypeDtos" item="item" open="(" separator="," close=")">
+            #{item.fkIdType}
+        </foreach>
+    </select>
+
+    <insert id="insertOrUpdate">
+        insert into tUserPushInfo(
+            fkId,fkIdType
+            <if test="isOpen != null">
+                ,isOpen
+            </if>
+            <if test="ring != null">
+                ,ring
+            </if>
+            <if test="disturb != null">
+                ,disturb
+            </if>
+            <if test="alarmNotify != null">
+                ,alarmNotify
+            </if>
+            <if test="orderNotify != null">
+                ,orderNotify
+            </if>
+            <if test="voiceNotify != null">
+                ,voiceNotify
+            </if>
+            <if test="offLineNotify != null">
+                ,offLineNotify
+            </if>
+            <if test="updateTime != null">
+                ,updateTime
+            </if>
+            <if test="siteMsgPushFlag != null">
+                ,siteMsgPushFlag
+            </if>
+        )
+        values (#{fkId},#{fkIdType}
+            <if test="isOpen != null">
+                ,#{isOpen}
+            </if>
+            <if test="ring != null">
+                ,#{ring}
+            </if>
+            <if test="disturb != null">
+                ,#{disturb}
+            </if>
+            <if test="alarmNotify != null">
+                ,#{alarmNotify}
+            </if>
+            <if test="orderNotify != null">
+                ,#{orderNotify}
+            </if>
+            <if test="voiceNotify != null">
+                ,#{voiceNotify}
+            </if>
+            <if test="offLineNotify != null">
+                ,#{offLineNotify}
+            </if>
+            <if test="updateTime != null">
+                ,#{updateTime}
+            </if>
+            <if test="siteMsgPushFlag != null">
+                ,#{siteMsgPushFlag}
+            </if>
+        )
+        ON DUPLICATE KEY UPDATE
+            <trim suffixOverrides=",">
+                <if test="isOpen != null">
+                    isOpen=values(isOpen),
+                </if>
+                <if test="ring != null">
+                    ring=values(ring),
+                </if>
+                <if test="disturb != null">
+                    disturb=values(disturb),
+                </if>
+                <if test="alarmNotify != null">
+                    alarmNotify=values(alarmNotify),
+                </if>
+                <if test="orderNotify != null">
+                    orderNotify=values(orderNotify),
+                </if>
+                <if test="voiceNotify != null">
+                    voiceNotify=values(voiceNotify),
+                </if>
+                <if test="offLineNotify != null">
+                    offLineNotify=values(offLineNotify),
+                </if>
+                <if test="updateTime != null">
+                    updateTime=values(updateTime),
+                </if>
+                <if test="siteMsgPushFlag != null">
+                    siteMsgPushFlag=values(siteMsgPushFlag),
+                </if>
+            </trim>
+    </insert>
+</mapper>

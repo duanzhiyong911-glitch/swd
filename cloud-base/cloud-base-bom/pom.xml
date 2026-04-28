@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.swd.ljdw</groupId>
+        <artifactId>cloud-base</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>cloud-base-bom</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+    <description>cloud-common-bom 公共模块所有依赖的统一管理</description>
+
+    <properties>
+        <!--项目版本号-->
+        <revision>1.0-SNAPSHOT</revision>
+        <micrometer-tracing.version>1.2.2</micrometer-tracing.version>
+    </properties>
+
+    <dependencies>
+        <!--spring web-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <exclusions>
+                <!--排除tomcat依赖，使用性能更好的updertow容器-->
+                <exclusion>
+                    <artifactId>spring-boot-starter-tomcat</artifactId>
+                    <groupId>org.springframework.boot</groupId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-undertow</artifactId>
+        </dependency>
+
+        <!-- seata -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-seata</artifactId>
+        </dependency>
+
+        <!-- swagger 配置 -->
+        <dependency>
+            <groupId>com.github.xiaoymin</groupId>
+            <artifactId>knife4j-spring-boot-starter</artifactId>
+            <version>${knife4j.version}</version>
+        </dependency>
+    </dependencies>
+    <!--    <distributionManagement>-->
+
+    <!--        <repository>-->
+    <!--            <id>seeworld-snapshot</id>-->
+    <!--            <name>seeworld-snapshot</name>-->
+    <!--            <url>http://192.168.100.87:18101/repository/seeworld-snapshot/</url>-->
+    <!--        </repository>-->
+
+    <!--    </distributionManagement>-->
+</project>

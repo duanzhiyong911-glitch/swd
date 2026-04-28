@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.OpenSourcePushRecordMapper">
+
+	<!--新增数据-->
+	<insert id="insert" keyProperty="id" useGeneratedKeys="true">
+		insert into open_source_push_record(id,fkId,fkIdType,pushMsg,url,pushStatus,frequency,lastResponse,lastPushTime,createTime)
+		values (#{id},#{fkId},#{fkIdType},#{pushMsg},#{url},#{pushStatus},#{frequency},#{lastResponse},#{lastPushTime},#{createTime})
+	</insert>
+
+	<!-- 批量新增数据 -->
+	<insert id="insertBatch" keyProperty="id" useGeneratedKeys="true">
+		insert into open_source_push_record(id,fkId,fkIdType,pushMsg,url,pushStatus,frequency,lastResponse,lastPushTime,createTime)
+		values
+		<foreach collection="list" item="entity" separator=",">
+			(#{entity.id},#{entity.fkId},#{entity.fkIdType},#{entity.pushMsg},#{entity.url},#{entity.pushStatus},#{entity.frequency},#{entity.lastResponse},#{entity.lastPushTime},#{entity.createTime})
+		</foreach>
+	</insert>
+	
+	<!-- 更新数据 -->
+	<update id="update">
+		update open_source_push_record
+		<set>
+			<if test="id != null and id != ''">
+				id = #{id},
+			</if>
+			<if test="fkId != null and fkId != ''">
+				fkId = #{fkId},
+			</if>
+			<if test="fkIdType != null and fkIdType != ''">
+				fkIdType = #{fkIdType},
+			</if>
+			<if test="pushMsg != null and pushMsg != ''">
+				pushMsg = #{pushMsg},
+			</if>
+			<if test="url != null and url != ''">
+				url = #{url},
+			</if>
+			<if test="pushStatus != null and pushStatus != ''">
+				pushStatus = #{pushStatus},
+			</if>
+			<if test="frequency != null and frequency != ''">
+				frequency = #{frequency},
+			</if>
+			<if test="lastResponse != null and lastResponse != ''">
+				lastResponse = #{lastResponse},
+			</if>
+			<if test="lastPushTime != null">
+				lastPushTime = #{lastPushTime},
+			</if>
+			<if test="createTime != null">
+				createTime = #{createTime},
+			</if>
+		</set>
+		where id = #{id}
+	</update>
+
+</mapper>

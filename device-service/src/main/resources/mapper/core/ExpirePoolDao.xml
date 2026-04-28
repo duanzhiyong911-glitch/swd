@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.ExpirePoolDao">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.swd.ljdw.device.entity.po.ExpirePool" id="expirePoolMap">
+        <result property="carId" column="car_id"/>
+        <result property="imei" column="imei"/>
+        <result property="expireDay" column="expire_day"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap type="com.swd.ljdw.device.entity.dto.CarBaseResDto" id="expireStatus">
+        <result property="carId" column="car_id"/>
+        <result property="imei" column="imei"/>
+        <result property="expireDay" column="expire_day"/>
+        <result property="platformTime" column="platformTime"/>
+        <result property="serviceTime" column="serviceTime"/>
+        <result property="machineName" column="machineName"/>
+
+    </resultMap>
+    <sql id="Base_Column_List">car_id
+    , imei, expire_day, update_time</sql>
+
+    <sql id="Base_Expire2_List">pool
+    .
+    car_id
+    ,pool.expire_day,car.platformTime,car.serviceTime,car.machineName,pool.imei</sql>
+
+    <sql id="Base_Expire1_List">car_id
+    ,expire_day,platformTime,serviceTime,machineName,imei</sql>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="expirePoolMap">
+        select
+        <include refid="Base_Column_List"/>
+        from tExpirePool where car_id = #{carId}
+    </select>
+
+    <select id="getList" resultMap="expirePoolMap" parameterType="map">
+        select
+        <include refid="Base_Column_List"/>
+        from tExpirePool
+        <where>
+            <if test="carId != null">and car_id = #{carId}</if>
+            <if test="imei != null">and imei = #{imei}</if>
+            <if test="expireDay != null">and expire_day = #{expireDay}</if>
+        </where>
+        order by createTime desc
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tExpirePool
+        <where>
+            <if test="carId != null">and car_id = #{carId}</if>
+            <if test="imei != null">and imei = #{imei}</if>
+            <if test="expireDay != null">and expire_day = #{expireDay}</if>
+        </where>
+    </select>
+
+
+    <select id="selectExpireCars" resultMap="expireStatus" parameterType="Long">
+        select
+        <include refid="Base_Expire2_List"/>
+        from
+        tCar car inner join tExpirePool pool on car.carId=pool.car_id
+        where car.userId=#{userId}
+        order by expire_day desc
+        limit #{offset},${pageSize}
+
+    </select>
+
+    <select id="getExpireCarsCount" resultType="java.lang.Integer">
+        select count(*)
+        from tCar car
+                 inner join tExpirePool pool on car.carId = pool.car_id
+        where car.userId = #{userId}
+    </select>
+
+
+    <delete id="deleteById" parameterType="Long">
+        delete
+        from tExpirePool
+        where car_id = #{carId}
+    </delete>
+
+    <delete id="removeByIds">
+        delete from tExpirePool where car_id in
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <delete id="delByImeiList">
+        delete from texpirepool
+        where imei in (
+            <foreach collection="imeiList" item="imei" separator=",">
+                #{imei}
+            </foreach>
+        )
+    </delete>
+    <delete id="delByImeiStr">
+        delete from texpirepool
+        where imei in (${imeiStr})
+    </delete>
+
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.po.ExpirePool">
+        update tExpirePool
+        <set>
+            <if test="expireDay != null">expire_day = #{expireDay},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        where car_id = #{carId}
+    </update>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert into tExpirePool(car_id, imei, expire_day, update_time) values
+        <foreach collection="list" item="item" index="index" separator=",">
+            (#{item.carId}, #{item.imei}, #{item.expireDay}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+    <insert id="addOrUpdateBatch">
+        insert into texpirepool(car_id, imei, expire_day, update_time)
+        values
+        <foreach collection="expirePools" item="item" separator=",">
+            (#{item.carId}, #{item.imei}, #{item.expireDay}, #{item.updateTime})
+        </foreach>
+        on duplicate key update
+            expire_day = values(expire_day), update_time = values(update_time)
+    </insert>
+
+    <update id="updateBatch" parameterType="java.util.List">
+        <foreach collection="list" item="item" index="index" open="" close="" separator=";">
+            update tExpirePool set expire_day = #{item.expireDay}, update_time = #{item.updateTime}
+            where car_id = #{item.carId}
+        </foreach>
+    </update>
+
+    <select id="selectByIds" resultMap="expirePoolMap">
+        select car_id from tExpirePool where car_id in
+        <foreach item="carId" collection="list" open="(" separator="," close=")">
+            #{carId}
+        </foreach>
+    </select>
+
+    <select id="pageListByEntAndUpdateTime" resultType="com.swd.ljdw.device.entity.po.ExpirePool">
+        select * from texpirepool p
+            join tcar c on c.carId = p.car_id
+            join t_enterprise_join e on e.ent_id = c.ent_id
+        where p.update_time = #{updateTime}
+        and p.expire_day in
+        <foreach collection="carExpireDays" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+        <choose>
+            <when test="parentLink != null and parentLink != ''">
+                and e.parent_link like concat(#{parentLink}, '%')
+            </when>
+            <otherwise>
+                and e.ent_id = #{entId}
+            </otherwise>
+        </choose>
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="existsInCarExpireDays" resultType="java.lang.Boolean">
+        select 1 from texpirepool p
+            join tcar c on c.carId = p.car_id
+            join t_enterprise_join e on e.ent_id = c.ent_id
+        where p.expire_day in
+        <foreach collection="carExpireDays" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+          and p.update_time = #{updateTime}
+        <choose>
+            <when test="parentLink != null and parentLink != ''">
+                and e.parent_link like concat(#{parentLink}, '%')
+            </when>
+            <otherwise>
+                and e.ent_id = #{entId}
+            </otherwise>
+        </choose>
+        limit 1
+    </select>
+
+</mapper>

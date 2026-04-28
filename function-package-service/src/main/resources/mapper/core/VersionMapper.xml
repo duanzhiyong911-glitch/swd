@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.VersionMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.function.pack.entity.po.Version">
+        <id column="version_id" property="versionId"/>
+        <result column="version_no" property="versionNo"/>
+        <result column="version_name" property="versionName"/>
+        <result column="version_type" property="versionType"/>
+        <result column="version_content" property="versionContent"/>
+        <result column="on_sale" property="onSale"/>
+        <result column="sort" property="sort"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="getList" resultType="com.swd.ljdw.function.pack.entity.vo.version.VersionVO">
+        select
+        v.version_id as versionId,
+        v.version_no as versionNo,
+        v.version_name as versionName,
+        v.version_type as versionType,
+        v.version_content as versionContent,
+        v.on_sale as onSale,
+        v.sort as sort,
+        vp.period_id as periodId,
+        vp.guiding_price as guidingPrice,
+        vp.prime_price as primePrice,
+        vp.start_time as startTime,
+        vp.end_time as endTime,
+        from t_saas_version v
+        left join t_saas_version_period vp on v.version_id = vp.version_id
+        <where>
+            v.deleted = 0 and vp.deleted =0
+            <if test="versionName != null and versionName != '' ">
+                and v.version_name like CONCAT('%',#{versionName},'%')
+            </if>
+            <if test="versionType != null and versionType != ''">
+                and v.version_type = #{versionType}
+            </if>
+        </where>
+        limit #{offset},#{pageSize}
+    </select>
+
+    <select id="getProductVersionList"
+            resultType="com.swd.ljdw.function.pack.entity.vo.version.ProductVersionDto">
+        SELECT
+            t1.version_id,
+            t1.version_name,
+            t1.version_type,
+            t1.version_no,
+            t1.version_content,
+            t1.on_sale,
+            t2.func_id,
+            t3.parent_id as func_parent_id,
+            t3.func_name,
+            t3.func_type,
+            t4.id AS version_agent_config_id,
+            MIN(t5.agent_price) as agent_price
+        FROM
+            t_saas_version t1
+            INNER JOIN t_saas_version_function t2 ON t2.version_id = t1.version_id AND t1.on_sale = 1 AND t1.deleted = 0
+            INNER JOIN t_function t3 ON t3.func_id = t2.func_id
+            INNER JOIN t_saas_version_agent_config t4 ON t4.version_id = t1.version_id AND t4.ent_id = #{queryDto.entId}
+            INNER JOIN t_saas_version_agent_config_detail t5 ON t5.version_agent_config_id = t4.id
+        WHERE
+            t1.on_sale = 1
+            AND t1.deleted = 0
+            AND t4.ent_id = #{queryDto.entId}
+        GROUP BY t1.version_id,t2.func_id,t4.id
+    </select>
+
+</mapper>

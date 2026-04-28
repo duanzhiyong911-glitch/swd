@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.swd.ljdw</groupId>
+        <artifactId>swdCloud</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>cloud-base</artifactId>
+    <packaging>pom</packaging>
+    <name>${project.artifactId}</name>
+    <description>swdCloud项目的公共聚合模块（cloud-commons引入了一些非通用的依赖导致冲突。后续cloud-commons作为旧的的通用组件保持不变，cloud-base作为新的通用组件）</description>
+    <modules>
+        <module>cloud-base-bom</module>
+        <module>cloud-base-core</module>
+        <module>cloud-base-web</module>
+    </modules>
+
+
+</project>

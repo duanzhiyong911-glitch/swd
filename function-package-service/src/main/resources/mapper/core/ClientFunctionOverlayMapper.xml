@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.ClientFunctionOverlayMapper">
+
+    <select id="getVoiceBalance" resultType="com.swd.ljdw.function.pack.entity.pojo.function.ClientVoiceBalanceVo">
+        select
+            id,
+            sum(voice_total_time) as voiceTotalTime,
+            sum(voice_used_time) as voiceUsedTime,
+            sum(voice_total_time - voice_used_time) as voiceBalance
+        from client_function_overlay
+        <where>
+            car_id = #{carId}
+            and func_id = #{funcId}
+            and #{time} between valid_time and expire_time
+        </where>
+    </select>
+
+    <select id="getUnlimitedFunctionByCarFuncId" resultType="com.swd.ljdw.function.pack.entity.pojo.function.ClientVoiceBalanceVo">
+        select
+            id,
+            unlimited,
+            valid_time as validTime,
+            expire_time as expireTime
+        from client_function_overlay
+        <where>
+            #{time} between valid_time and expire_time
+            <if test="carId != null">
+                and car_id = #{carId}
+            </if>
+            <if test="funcId != null">
+                and func_id = #{funcId}
+            </if>
+            and unlimited = 1
+        </where>
+        limit 1
+    </select>
+
+    <select id="getAvailableVoices" resultType="com.swd.ljdw.function.pack.entity.pojo.function.ClientVoiceBalanceVo">
+        select
+            id,
+            car_id as carId,
+            func_id as funcId,
+            voice_total_time as voiceTotalTime,
+            voice_used_time as voiceUsedTime,
+            (voice_total_time - voice_used_time) as voiceBalance,
+            voice_pack_type as voicePackType,
+            unlimited,
+            valid_time as validTime,
+            expire_time as expireTime
+        from client_function_overlay
+        <where>
+            car_id = #{carId}
+            and func_id = #{funcId}
+            and #{time} between valid_time and expire_time
+        </where>
+    </select>
+
+    <select id="getAllAvailableVoiceBalance" resultType="com.swd.ljdw.function.pack.entity.pojo.function.ClientFunctionOverlay">
+        select
+            id,
+            car_id as carId,
+            func_id as funcId,
+            voice_total_time as voiceTotalTime,
+            voice_used_time as voiceUsedTime,
+            (voice_total_time - voice_used_time) as voiceBalance,
+            voice_pack_type as voicePackType,
+            unlimited,
+            valid_time as validTime,
+            expire_time as expireTime
+        from client_function_overlay
+        <where>
+            car_id = #{carId}
+            and func_id = #{funcId}
+            and expire_time >= #{utc}
+            and (voice_total_time != voice_used_time or unlimited != 0)
+        </where>
+    </select>
+
+    <insert id="batchInsert">
+        insert into client_function_overlay(
+            car_id,
+            func_id,
+            voice_total_time,
+            voice_used_time,
+            voice_pack_type,
+            unlimited,
+            valid_time,
+            expire_time,
+            create_time,
+            update_time)
+        values
+        <foreach collection="list" item="balance" separator=",">
+            (#{carId},
+             #{funcId},
+             #{balance.voiceTotalTime},
+             #{balance.voiceUsedTime},
+             #{balance.voicePackType},
+             #{balance.unlimited},
+            DATE_FORMAT(UTC_TIMESTAMP(), '%Y-%m-%d %H:00:00'),
+             #{balance.expireTime},
+            UTC_TIMESTAMP(),
+            UTC_TIMESTAMP()
+             )
+        </foreach>
+    </insert>
+
+</mapper>

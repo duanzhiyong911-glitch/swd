@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.ServiceTranferDao">
+
+    <sql id="Base_Column_List">
+        transferId, userId, name, sourceImei, targetImei,fullImei,  remark,
+
+        date_format(sourceCustomExpireTime,'%Y-%m-%d %H:%i:%s') as sourceCustomExpireTime,
+        case when sourceServiceTime is null then date_format(sourceCustomExpireTime,'%Y-%m-%d')
+		else date_format(sourceServiceTime,'%Y-%m-%d') end as sourceServiceTime,
+
+		date_format(targetCustomExpireTime,'%Y-%m-%d %H:%i:%s') as targetCustomExpireTime,
+        case when targetServiceTime is null then date_format(targetCustomExpireTime,'%Y-%m-%d')
+		else date_format(targetServiceTime,'%Y-%m-%d') end as targetServiceTime,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime
+    </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.po.ServiceTranfer">
+        insert into tServiceTranfer(userId, name, sourceImei, sourceCustomExpireTime, sourceServiceTime, targetImei, targetCustomExpireTime, targetServiceTime, fullImei, createTime, remark)
+        values (#{userId}, #{name}, #{sourceImei}, #{sourceCustomExpireTime}, #{sourceServiceTime}, #{targetImei}, #{targetCustomExpireTime}, #{targetServiceTime}, #{fullImei}, #{createTime}, #{remark})
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.device.entity.po.ServiceTranfer">
+        select <include refid="Base_Column_List" /> from tServiceTranfer where transferId = #{transferId}
+    </select>
+
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.po.ServiceTranfer" parameterType="map">
+        select <include refid="Base_Column_List" /> from tServiceTranfer
+        <where>
+            <if test="admin == null">
+                userId = #{userId}
+            </if>
+            <if test="fullImei != null">and LOCATE(#{fullImei}, fullImei) > 0</if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+        </where>
+        order by createTime desc
+        limit #{offset},${pageSize}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tServiceTranfer
+        <where>
+            <if test="admin == null">
+                userId = #{userId}
+            </if>
+            <if test="fullImei != null">and LOCATE(#{fullImei}, fullImei) > 0</if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+        </where>
+    </select>
+
+    <select id="queryIsExistByFullImei" resultType="com.swd.ljdw.device.entity.po.ServiceTranfer" parameterType="String">
+        select  transferId from tServiceTranfer where LOCATE(#{fullImei}, fullImei) > 0 limit 1
+    </select>
+
+
+</mapper>

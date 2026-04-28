@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.PointCardLogMapper">
+    <insert id="insertBatch">
+        insert into t_point_card_log (pointCardLogId, belongEntId, pointCardType, operaType, operaEmployeeId, operaEmployeeName,
+                                      operaEntId, operaEntName, targetEntId, targetEntName, busTradeNo, type,
+                                      oldPointCardCount, changePointCardCount, newPointCardCount, remark, createTime)
+        values
+            <foreach collection="pointCardLogList" item="log" separator=",">
+                (#{log.pointCardLogId}, #{log.belongEntId}, #{log.pointCardType}, #{log.operaType}, #{log.operaEmployeeId}, #{log.operaEmployeeName},
+                #{log.operaEntId}, #{log.operaEntName}, #{log.targetEntId}, #{log.targetEntName}, #{log.busTradeNo}, #{log.type},
+                #{log.oldPointCardCount}, #{log.changePointCardCount}, #{log.newPointCardCount}, #{log.remark}, #{log.createTime})
+            </foreach>
+    </insert>
+
+    <insert id="insert">
+        insert into t_point_card_log
+        (pointCardType, belongEntId, operaType, operaEmployeeId,
+        operaEmployeeName, operaEntId, operaEntName,
+        targetEntId, targetEntName, busTradeNo, type,
+        oldPointCardCount, changePointCardCount, newPointCardCount, createTime)
+        VALUE(#{pointCardLog.pointCardType}, #{pointCardLog.belongEntId}, #{pointCardLog.operaType}, #{pointCardLog.operaEmployeeId},
+        #{pointCardLog.operaEmployeeName}, #{pointCardLog.operaEntId}, #{pointCardLog.operaEntName},
+        #{pointCardLog.targetEntId}, #{pointCardLog.targetEntName}, #{pointCardLog.busTradeNo}, #{pointCardLog.type},
+        #{pointCardLog.oldPointCardCount}, #{pointCardLog.changePointCardCount}, #{pointCardLog.newPointCardCount}, #{pointCardLog.createTime})
+    </insert>
+
+    <select id="queryLog" resultType="com.swd.ljdw.user.entity.pojo.PointCardLog">
+        select pointCardLogId, belongEntId, pointCardType, operaType,
+               operaEmployeeId, operaEmployeeName, operaEntId,
+               operaEntName, targetEntId, targetEntName,
+               busTradeNo, type, oldPointCardCount,
+               changePointCardCount, newPointCardCount, remark,
+               createTime
+        from t_point_card_log
+        where belongEntId = #{reqDto.belongEntId}
+        <if test="reqDto.targetEntId != null"> and targetEntId = #{reqDto.targetEntId}</if>
+        <if test="reqDto.pointCardType != null"> and pointCardType = #{reqDto.pointCardType}</if>
+        <if test="reqDto.operaType != null"> and operaType = #{reqDto.operaType}</if>
+        <if test="reqDto.type != null"> and type = #{reqDto.type}</if>
+        <if test="reqDto.startTime != null and reqDto.startTime.length() > 0"> and createTime >= #{reqDto.startTime}</if>
+        <if test="reqDto.endTime != null and reqDto.endTime.length() > 0"> and #{reqDto.endTime} >= createTime</if>
+        order by pointCardLogId desc
+    </select>
+
+    <select id="pointCardStatisticsByMonth" resultType="com.swd.ljdw.user.entity.dto.res.PointCardStatisticsResDto">
+        SELECT
+            date_format(createTime,'%Y-%m') as statisticsDate,
+            sum(IF(type=1, changePointCardCount, 0)) as incomeCount,
+            sum(IF(type=0, changePointCardCount, 0)) as spendingCount
+        from t_point_card_log
+        where belongEntId = #{belongEntId}
+        and pointCardType = #{pointCardType}
+        <if test="startTime != null and startTime.length() > 0">and createTime>=#{startTime}</if>
+        <if test="endTime != null and endTime.length() > 0">and #{endTime}>=createTime</if>
+        GROUP BY date_format(createTime,'%Y-%m')
+        ORDER BY date_format(createTime,'%Y-%m')
+    </select>
+
+    <select id="pointCardStatistics" resultType="com.swd.ljdw.user.entity.dto.res.PointCardStatisticsResDto">
+        SELECT
+            sum(IF(type=1, changePointCardCount, 0)) as incomeCount,
+            sum(IF(type=0, changePointCardCount, 0)) as spendingCount
+        from t_point_card_log
+        where belongEntId = #{belongEntId}
+        and pointCardType = #{pointCardType}
+        <if test="operaType != null"> and operaType = #{operaType}</if>
+        <if test="type != null"> and type = #{type}</if>
+        <if test="startTime != null and startTime.length() > 0"> and createTime>=#{startTime}</if>
+        <if test="endTime != null and endTime.length() > 0"> and #{endTime}>=createTime</if>
+    </select>
+</mapper>

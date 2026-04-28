@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.general.mapper.core.OAuth2UserMapper">
+    <resultMap type="com.swd.ljdw.general.entity.openapi.pojo.OAuth2User" id="Oauth2UserMap">
+        <result property="id" column="id" jdbcType="BIGINT"/>
+        <result property="employeeId" column="employee_id" jdbcType="VARCHAR"/>
+        <result property="username" column="username" jdbcType="VARCHAR"/>
+        <result property="useful" column="useful" jdbcType="TINYINT"/>
+        <result property="clientId" column="client_id" jdbcType="BIGINT"/>
+        <result property="level" column="level" jdbcType="INTEGER"/>
+        <result property="remark" column="remark" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="query_column">
+        id,employee_id,username,useful,client_id,level,remark,create_time,update_time
+    </sql>
+
+    <!-- 通过ID查询单条数据 -->
+    <select id="queryById" resultMap="Oauth2UserMap">
+        select <include refid="query_column"/>
+        from oauth2_user
+        where id = #{id}
+    </select>
+
+    <!--分页查询指定行数据-->
+    <select id="queryAllByLimit" resultMap="Oauth2UserMap">
+        select
+        <include refid="query_column"/>
+        from oauth2_user
+        <where>
+            <if test="id != null and id != ''">
+                and id = #{id}
+            </if>
+            <if test="employeeId != null and employeeId != ''">
+                and employee_id = #{employeeId}
+            </if>
+            <if test="username != null and username != ''">
+                and user_name = #{username}
+            </if>
+            <if test="useful != null and useful != ''">
+                and useful = #{useful}
+            </if>
+            <if test="clientId != null and clientId != ''">
+                and client_id = #{clientId}
+            </if>
+            <if test="level != null and level != ''">
+                and level = #{level}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+            <if test="createTime != null and createTime != ''">
+                and create_time = #{createTime}
+            </if>
+            <if test="updateTime != null and updateTime != ''">
+                and update_time = #{updateTime}
+            </if>
+        </where>
+        limit #{pageable.offset}, #{pageable.pageSize}
+    </select>
+
+    <!--统计总行数-->
+    <select id="count" resultType="java.lang.Long">
+        select count(1)
+        from oauth2_user
+        <where>
+            <if test="id != null and id != ''">
+                and id = #{id}
+            </if>
+            <if test="employeeId != null and employeeId != ''">
+                and employee_id = #{employeeId}
+            </if>
+            <if test="username != null and username != ''">
+                and user_name = #{username}
+            </if>
+            <if test="useful != null and useful != ''">
+                and useful = #{useful}
+            </if>
+            <if test="clientId != null and clientId != ''">
+                and client_id = #{clientId}
+            </if>
+            <if test="level != null and level != ''">
+                and level = #{level}
+            </if>
+            <if test="remark != null and remark != ''">
+                and remark = #{remark}
+            </if>
+            <if test="createTime != null and createTime != ''">
+                and create_time = #{createTime}
+            </if>
+            <if test="updateTime != null and updateTime != ''">
+                and update_time = #{updateTime}
+            </if>
+        </where>
+    </select>
+    <select id="queryUserByClientId" resultMap="Oauth2UserMap">
+        select <include refid="query_column"/>
+        from oauth2_user
+        where client_id = #{clientId} and username = #{username}
+    </select>
+
+    <!--新增数据-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into oauth2_user(id,employee_id,username,useful,client_id,level,remark,create_time,update_time)
+        values (#{id},#{employeeId},#{username},#{useful},#{clientId},#{level},#{remark},#{createTime},#{updateTime})
+    </insert>
+
+    <!-- 批量新增数据 -->
+    <insert id="insertBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into oauth2_user(id,employee_id,user_name,useful,client_id,level,remark,create_time,update_time)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.id},#{entity.employeeId},#{entity.username},#{entity.useful},#{entity.clientId},#{entity.level},#{entity.remark},#{entity.createTime},#{entity.updateTime})
+        </foreach>
+    </insert>
+
+    <!-- 批量新增或按主键更新数据 -->
+    <insert id="insertOrUpdateBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into oauth2_user(id,employee_id,user_name,useful,client_id,level,remark,create_time,update_time)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.id},#{entity.employeeId},#{entity.username},#{entity.useful},#{entity.clientId},#{entity.level},#{entity.remark},#{entity.createTime},#{entity.updateTime})
+        </foreach>
+        on duplicate key update
+        id=values(id),
+        employee_id=values(employee_id),
+        user_name=values(user_name),
+        useful=values(useful),
+        client_id=values(client_id),
+        level=values(level),
+        remark=values(remark),
+        create_time=values(create_time),
+        update_time=values(update_time)
+    </insert>
+
+    <!-- 更新数据 -->
+    <update id="update">
+        update oauth2_user
+        <set>
+            <if test="id != null and id != ''">
+                id = #{id},
+            </if>
+            <if test="employeeId != null and employeeId != ''">
+                employee_id = #{employeeId},
+            </if>
+            <if test="username != null and username != ''">
+                user_name = #{username},
+            </if>
+            <if test="useful != null and useful != ''">
+                useful = #{useful},
+            </if>
+            <if test="clientId != null and clientId != ''">
+                client_id = #{clientId},
+            </if>
+            <if test="level != null and level != ''">
+                level = #{level},
+            </if>
+            <if test="remark != null and remark != ''">
+                remark = #{remark},
+            </if>
+            <if test="createTime != null and createTime != ''">
+                create_time = #{createTime},
+            </if>
+            <if test="updateTime != null and updateTime != ''">
+                update_time = #{updateTime},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById">
+        delete from oauth2_user where id = #{id}
+    </delete>
+</mapper>

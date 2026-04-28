@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.user.mapper.fleet.FleetDriverDao">
+
+    <sql id="Base_Column_List">
+        id,first_name,last_name,phone,license_driver,date_format(birth_date,'%Y-%m-%d %H:%i:%s') as birth_date,age,
+        aadhar_no,license_no,date_format(license_issue_date,'%Y-%m-%d %H:%i:%s') as license_issue_date,
+        date_format(license_expiry_date,'%Y-%m-%d %H:%i:%s') as license_expiry_date
+    </sql>
+
+    <insert id="insertFleetDriverInfo">
+        insert into t_fleet_drives_info (first_name,last_name,phone,license_driver,birth_date,age,aadhar_no,license_no,
+                                         license_issue_date,license_expiry_date,ent_id)
+        values (#{firstName},#{lastName},#{phone},#{licenseDriver},#{birthDate},#{age},#{aadharNo},#{licenseNo},
+                #{licenseIssueDate},#{licenseExpiryDate},#{entId})
+    </insert>
+    <update id="updateFleetDriverInfo">
+        update t_fleet_drives_info
+        <set>
+            <if test="firstName != null and firstName != ''">
+                first_name = #{firstName},
+            </if>
+            <if test="lastName != null and lastName != ''">
+                last_name = #{lastName},
+            </if>
+            <if test="phone != null and phone != ''">
+                phone = #{phone},
+            </if>
+            <if test="birthDate != null">
+                birth_date = #{birthDate},
+            </if>
+            <if test="firstName != null and firstName != ''">
+                first_name = #{firstName},
+            </if>
+            <if test="age != null">
+                age = #{age},
+            </if>
+            <if test="firstName != null and firstName != ''">
+                first_name = #{firstName},
+            </if>
+            <if test="aadharNo != null and aadharNo != ''">
+                aadhar_no = #{aadharNo},
+            </if>
+            <if test="licenseNo != null">
+                license_no = #{licenseNo},
+            </if>
+            <if test="licenseIssueDate != null">
+                license_issue_date = #{licenseIssueDate},
+            </if>
+            <if test="licenseExpiryDate != null">
+                license_expiry_date = #{licenseExpiryDate},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+    <delete id="delFleetDriverInfo">
+        delete from t_fleet_drives_info where id = #{id}
+    </delete>
+
+    <select id="selectFleetDriverListInfo" parameterType="com.swd.ljdw.user.entity.dto.fleet.DriveGetRequestDto" resultType="com.swd.ljdw.user.entity.dto.fleet.FleetDriverDto">
+        select <include refid="Base_Column_List" /> from t_fleet_drives_info
+        <where>
+            ent_id = #{dto.entId}
+            <if test="dto.driverName != null">
+                and (first_name LIKE CONCAT('%', #{dto.driverName}, '%') OR last_name LIKE CONCAT('%', #{dto.driverName}, '%'))
+            </if>
+         </where>
+        limit #{dto.offset},${dto.pageSize}
+    </select>
+    <select id="getAllFleetDriverListInfoCount" resultType="java.lang.Integer">
+        select count(*) from t_fleet_drives_info where ent_id = #{entId}
+    </select>
+
+
+</mapper>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.VideoStorageMapper">
+    <sql id="Base_Column_List">
+        video_storage.id,
+        video_storage.device_id,
+        video_storage.channel_number,
+        video_storage.start_time,
+        video_storage.end_time,
+        video_storage.duration_time,
+        video_storage.file_size,
+        video_storage.file_format,
+        video_storage.download_status,
+        video_storage.message,
+        video_storage.fk_id,
+        video_storage.fk_id_type,
+        video_storage.ent_id,
+        video_storage.download_url,
+        video_storage.create_time,
+        video_storage.update_time,
+        video_storage.deleted
+    </sql>
+    <select id="getByParam" resultType="com.swd.ljdw.multimedia.entity.pojo.video.VideoStorage">
+        select <include refid="Base_Column_List"/>
+        from video_storage
+        where device_id = #{deviceId}
+          and channel_number = #{channelNumber}
+          and start_time = #{startTime}
+          and end_time = #{endTime}
+          and download_status = 3
+          and deleted = 0
+    </select>
+    <select id="selectSuccessPath" resultType="java.lang.String">
+        select download_url from video_storage where download_status = 3 and deleted = 0
+    </select>
+    <select id="getExitCarIds" resultType="java.lang.Long">
+        select device_id from video_storage
+        where deleted = 0
+        <if test="startTime != null and endTime != null">
+            and create_time between #{startTime} and #{endTime}
+        </if>
+        <if test="downloadStatus != null">
+            and download_status = #{downloadStatus}
+        </if>
+        group by device_id
+    </select>
+
+    <select id="getByParamJoin" resultType="com.swd.ljdw.multimedia.entity.pojo.video.VideoStorage">
+        select <include refid="Base_Column_List"/>
+        from video_storage join tcar_join c on c.carId = video_storage.device_id
+        join t_enterprise_join e on e.ent_id = video_storage.ent_id
+        where video_storage.deleted = 0
+        <if test="req.startTime != null and req.endTime != null">
+            and video_storage.create_time between #{req.startTime} and #{req.endTime}
+        </if>
+        <if test="req.downloadStatus != null">
+            and video_storage.download_status = #{req.downloadStatus}
+        </if>
+        <if test="req.fkIdType != null">
+            and video_storage.fk_id_type = #{req.fkIdType}
+        </if>
+        <if test="req.carIds != null and req.carIds.size > 0">
+            and video_storage.device_id in
+            <foreach collection="req.carIds" item="carId" open="(" separator="," close=")">
+                #{carId}
+            </foreach>
+        </if>
+        <choose>
+            <when test="req.subFlag != null and req.subFlag == 1">
+                and e.parent_link like concat(#{req.parentLink}, '%')
+            </when>
+            <otherwise>
+                and e.ent_id = #{req.operateEntId}
+            </otherwise>
+        </choose>
+        <if test="req.versionIds != null and req.versionIds.size > 0">
+            and c.version_id in
+            <foreach collection="req.versionIds" item="versionId" open="(" separator="," close=")">
+                #{versionId}
+            </foreach>
+        </if>
+        and c.customExpireTime >= #{req.utcZero}
+        order by video_storage.create_time desc
+    </select>
+</mapper>

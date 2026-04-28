@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.FunctionChannelMapper">
+
+    <select id="getChannelInfoByFunctionId" resultType="com.swd.ljdw.api.pojo.multimedia.MachineChannelDto">
+        SELECT
+        tct.id as id,
+        tfc.function_id as functionId,
+        tct.channel_name as channelName,
+        tct.channel_number as channelNumber,
+        tct.is_checked as isChecked,
+        tct.play_back_checked as playBackChecked
+        FROM t_function_channel tfc
+        JOIN t_channel_template tct ON tfc.channel_id = tct.id
+        WHERE tfc.function_id IN
+        <foreach collection="functionIds" item="functionId" open="(" close=")" separator=",">
+            #{functionId}
+        </foreach>
+    </select>
+</mapper>

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarFenceMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		carFenceId,objectId,objectType,type,name,radius,points,inSwitch,outSwitch,remark,fenceType,pushSubFlag,adcode,areaName,
+		date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,publicFlag,platform,isSupportControlPoil,speedLimitSwitch,speedLimit
+	</sql>
+	
+	<select id="getByUserIdAndUserType" resultType="com.swd.ljdw.alarm.entity.po.CarFence" parameterType="map">
+		select <include refid="Base_Column_List" /> from tCarFence where objectType=#{objectType} and objectId=#{objectId} order by carFenceId desc
+	</select>
+
+	<select id="getSimpleInfoByUserIdAndUserType" resultType="com.swd.ljdw.alarm.entity.po.CarFence" parameterType="map">
+		select carFenceId, name, speedLimit from tCarFence
+		where objectType=#{objectType} and objectId=#{objectId} order by carFenceId desc
+	</select>
+	
+	<!-- 根据Id查询 -->
+	<select id="getById" resultType="com.swd.ljdw.alarm.entity.po.CarFence" parameterType="Long">
+		select <include refid="Base_Column_List" /> from tCarFence where carFenceId=#{carFenceId}
+	</select>
+	
+	<!-- 批量查询 -->
+	<select id="getByIds" resultType="com.swd.ljdw.alarm.entity.po.CarFence">
+		select <include refid="Base_Column_List" /> from tCarFence
+		<where>
+			carFenceId in
+			<foreach collection="carFenceIds" item="carFenceId" separator="," open="(" close=")">
+				#{carFenceId}
+			</foreach>
+		</where>
+	</select>
+	
+<!--	&lt;!&ndash; 添加 &ndash;&gt;-->
+<!--	<insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.CarFence">-->
+<!--		<selectKey resultType="java.lang.Integer" keyProperty="carFenceId" order="AFTER">-->
+<!--			select LAST_INSERT_ID()-->
+<!--		</selectKey>-->
+<!--		insert into tCarFence(objectId,type,name,radius,points,inSwitch,outSwitch,fenceType,pushSubFlag,adcode,areaName,createTime,isSupportControlPoil)values-->
+<!--		(#{objectId},#{objectType},#{type},#{name},#{radius},#{points},#{inSwitch},#{outSwitch},#{fenceType},#{pushSubFlag},#{adcode},#{areaName},#{createTime},#{isSupportControlPoil})-->
+<!--	</insert>-->
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.alarm.entity.po.CarFence">
+		update tCarFence
+		<set>
+			<if test="type != null">
+				type=#{type},
+			</if>
+			<if test="name != null">
+				name=#{name},
+			</if>
+			<if test="radius != null">
+				radius=#{radius},
+			</if>
+			<if test="points != null">
+				points=#{points},
+			</if>
+			<if test="inSwitch != null">
+				inSwitch=#{inSwitch},
+			</if>
+			<if test="outSwitch != null">
+				outSwitch=#{outSwitch},
+			</if>
+			<if test="adcode != null and adcode != ''">
+				adcode=#{adcode},
+			</if>
+			<if test="fenceType != null">
+				fenceType=#{fenceType},
+			</if>
+			<if test="pushSubFlag != null">
+				pushSubFlag=#{pushSubFlag},
+			</if>
+			<if test="areaName != null and areaName != ''">
+				areaName = #{areaName},
+			</if>
+			<if test="publicFlag != null">
+				publicFlag = #{publicFlag},
+			</if>
+			<if test="platform != null">
+				platform = #{platform},
+			</if>
+			<if test="isSupportControlPoil != null">
+				isSupportControlPoil = #{isSupportControlPoil},
+			</if>
+		    <if test="speedLimitSwitch !=null">
+				speedLimitSwitch=#{speedLimitSwitch},
+			</if>
+		    <if test="speedLimit !=null">
+				speedLimit=#{speedLimit}
+			</if>
+		</set>
+		where carFenceId=#{carFenceId}
+	</update>
+
+	<!-- 删除 -->
+	<delete id="del" parameterType="Long">
+		delete from tCarFence where carFenceId=#{carFenceId}
+	</delete>
+
+	<!-- 分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="queryByUserIdPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tCarFence
+		<where>
+			 objectId=#{objectId}
+			<if test="fenceType != null">and fenceType=#{fenceType}</if>
+
+			<if test="types != null">
+				and type in
+				<foreach collection="types" item="type" open="(" separator="," close=")">
+					#{type}
+				</foreach>
+			</if>
+			<if test="name != null and name != ''">and name like CONCAT('%' , #{name} , '%')</if>
+		</where>
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="queryByDeptIdPage" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFence">
+		select <include refid="Base_Column_List" />
+		from tCarFence
+		<where>
+			 objectId=#{params.objectId}
+			<if test="params.objectType != null">and objectType=#{params.objectType}</if>
+			<if test="params.fenceType != null">and fenceType=#{params.fenceType}</if>
+			<if test="params.types != null">
+				and type in
+				<foreach collection="params.types" item="type" open="(" separator="," close=")">
+					#{type}
+				</foreach>
+			</if>
+			<if test="params.name != null and params.name != ''">and name like CONCAT('%' , #{params.name} , '%')</if>
+		</where>
+		order by createTime desc
+	</select>
+
+	<!-- 时间倒叙，绑定在前-->
+	<select id="queryByUserIdPageBoundFirst" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.CarFence">
+		select fence.carFenceId, fence.objectId, fence.type,
+		       fence.name, fence.radius, fence.points,
+				fence.inSwitch, fence.outSwitch, fence.remark,
+				fence.objectType, fence.fenceType, fence.pushSubFlag,
+				fence.adcode, fence.areaName, date_format(fence.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+				fence.publicFlag, fence.platform, fence.isSupportControlPoil,fence.speedLimit,fence.speedLimitSwitch,
+				!ISNULL(bound.carFenceId) boundCar
+		from
+			(select <include refid="Base_Column_List" /> from tCarFence
+				<where>
+					objectType=#{params.objectType} and objectId=#{params.objectId}
+					<if test="params.fenceType != null">and fenceType=#{params.fenceType}</if>
+					<if test="params.types != null">
+						and type in
+						<foreach collection="params.types" item="type" open="(" separator="," close=")">
+							#{type}
+						</foreach>
+					</if>
+					<if test="params.name != null and params.name != ''">and name like CONCAT('%' , #{params.name} , '%')</if>
+				</where>
+			 ) fence
+		left join (
+			select carFenceId,carId
+			from tCarFenceBound
+			where carId = #{params.carId}
+		) bound on fence.carFenceId = bound.carFenceId
+		order by boundCar desc, createTime desc
+	</select>
+
+	<select id="getByObjectIdAndObjectType" resultType="com.swd.ljdw.alarm.entity.po.CarFence">
+		select
+		<include refid="Base_Column_List"/>
+		from tCarFence
+		where objectId=#{objectId} and objectType=#{objectType}
+		order by carFenceId desc
+	</select>
+
+</mapper>

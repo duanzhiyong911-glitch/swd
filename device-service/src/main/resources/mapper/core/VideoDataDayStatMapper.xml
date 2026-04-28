@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.VideoDataDayStatMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.VideoDataDayStat">
+            <id property="id" column="id" />
+            <id property="statDate" column="stat_date" />
+            <result property="carId" column="car_id" />
+            <result property="detailType" column="detail_type" />
+            <result property="standardDataSize" column="standard_data_size"/>
+            <result property="proDataSize" column="pro_data_size"/>
+            <result property="createTime" column="create_time" />
+            <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,stat_date,car_id,detail_type,standard_data_size,pro_data_size,create_time,update_time
+    </sql>
+
+    <insert id="insertOrUpdate">
+        insert into t_video_data_day_stat(car_id, detail_type, standard_data_size, pro_data_size, stat_date, create_time, update_time)
+        values
+        <foreach collection="list" item="item" open="(" separator="),(" close=")">
+            #{item.carId}, #{item.detailType}, #{item.standardDataSize}, #{item.proDataSize}, #{item.statDate}, #{item.createTime}, #{item.updateTime}
+        </foreach>
+        on duplicate key update
+        standard_data_size = values(standard_data_size), pro_data_size = values(pro_data_size), update_time = values(update_time)
+    </insert>
+
+    <select id="statOneMonth" resultType="com.swd.ljdw.device.entity.dto.VideoDataMonthStatDto">
+        select car_id, detail_type, sum(standard_data_size) standardFreeUsedSize, sum(pro_data_size) proDataSize
+        from t_video_data_day_stat
+        where stat_date &gt;= #{startDay} and stat_date &lt;= #{endDay}
+        and car_id in
+        <foreach collection="carIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        group by car_id, detail_type
+    </select>
+
+</mapper>

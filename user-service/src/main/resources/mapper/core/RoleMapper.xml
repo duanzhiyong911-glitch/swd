@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.RoleDao">
+
+	<!-- 通用查询映射结果 -->
+	<resultMap id="baseColumnMap" type="com.swd.ljdw.user.entity.po.Role">
+		<id column="role_id" property="roleId" />
+		<result column="role_name" property="roleName" />
+		<result column="role_perm" property="rolePerm" />
+		<result column="data_perm" property="dataPerm" />
+		<result column="status" property="status" />
+		<result column="remark" property="remark" />
+		<result column="deleted" property="deleted" />
+		<result column="create_time" property="createTime" />
+		<result column="create_user" property="createUser" />
+		<result column="update_time" property="updateTime" />
+		<result column="update_user" property="updateUser" />
+	</resultMap>
+
+	<!-- 通用查询结果列 -->
+	<sql id="Base_Column_List">
+		role_id, role_name, role_perm, data_perm, status, remark, deleted, create_time, create_user, update_time, update_user, type, group_id,role_name_transcode, remark_transcode
+	</sql>
+	
+	<!-- 插入 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.po.Role">
+		insert into t_role (<include refid="Base_Column_List"/>)
+		values (#{role.roleId}, #{role.roleName}, #{role.rolePerm}, #{role.dataPerm}, #{role.status},
+		#{role.remark}, #{role.deleted}, #{role.createTime}, #{role.createUser}, #{role.updateTime},
+		#{role.updateUser}, #{role.type}, #{role.groupId}, #{role.roleNameTranscode}, #{role.remarkTranscode})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.user.entity.po.Role">
+		update t_role
+		<set>
+			<if test="roleName != null and roleName != ''">
+				role_name = #{roleName},
+			</if>
+			<if test="dataPerm != null">
+				data_perm = #{dataPerm},
+			</if>
+		    <if test="status != null">
+				status = #{status},
+			</if>
+		    <if test="remark != null and remark != ''">
+				remark = #{remark},
+			</if>
+		    update_user = #{updateUser},
+		    update_time = #{updateTime}
+		</set>
+		where role_id = #{roleId}
+	</update>
+
+	<!-- 逻辑删除 -->
+	<delete id="delete" parameterType="java.lang.Long">
+		update t_role set deleted = 1 where role_id = #{roleId}
+	</delete>
+
+	<select id="getByRoleId" resultMap="baseColumnMap">
+	  select <include refid="Base_Column_List"/> from t_role where role_id = #{roleId}
+	</select>
+
+	<select id="getByRoleName" resultMap="baseColumnMap">
+		select <include refid="Base_Column_List"/>
+		from t_role
+		<where>
+			<if test="roleName != null and roleName != ''">
+				and role_name = #{roleName}
+			</if>
+			<if test="userId != null">
+				and create_user = #{userId}
+			</if>
+		</where>
+	</select>
+
+	<select id="getList" resultMap="baseColumnMap">
+		select <include refid="Base_Column_List"/>
+		from t_role
+		<where>
+			<if test="startTime != null and startTime != null">
+				<![CDATA[ and create_time >= #{startTime} ]]>
+			</if>
+			<if test="endTime != null and endTime != null">
+				<![CDATA[ and create_time <= #{endTime} ]]>
+			</if>
+		</where>
+		limit #{offset},#{pageSize}
+	</select>
+    <select id="getRoleList" resultType="com.swd.ljdw.user.entity.vo.RoleVo">
+		select <include refid="Base_Column_List"/>
+		from t_role
+		where (group_id = #{entId}
+		<if test="queryStr != null and queryStr.length() != 0">
+		  and role_name like concat(#{queryStr, jdbcType=VARCHAR}, '%')
+		</if>
+		and deleted = 0)
+		<if test="rolePerms != null and rolePerms.size > 0">
+			or role_perm in
+		    <foreach collection="rolePerms" item="item" open="(" separator="," close=")">
+				#{item}
+			</foreach>
+		</if>
+	</select>
+	<select id="countEnterpriseRoleList" resultType="java.lang.Integer">
+		select count(role.role_id)
+		from t_role role
+		where (role.group_id = #{entId} and role.deleted = 0)
+		<if test="rolePerms != null and rolePerms.size > 0">
+			or role_perm in
+			<foreach collection="rolePerms" item="item" open="(" separator="," close=")">
+				#{item}
+			</foreach>
+		</if>
+		order by role.update_time DESC
+	</select>
+    <select id="getEnterpriseRoleList" resultType="com.swd.ljdw.user.entity.dto.res.role.EnterpriseRoleResDto">
+		select role.role_id, role_name, role.remark,
+		date_format(role.create_time,'%Y-%m-%d %H:%i:%s') as createTime,
+		date_format(role.update_time,'%Y-%m-%d %H:%i:%s') as updateTime,
+		role.role_name_transcode,role.remark_transcode
+		from t_role role
+		where (role.group_id = #{entId} and role.deleted = 0)
+		<if test="rolePerms != null and rolePerms.size > 0">
+			or role_perm in
+			<foreach collection="rolePerms" item="item" open="(" separator="," close=")">
+				#{item}
+			</foreach>
+		</if>
+		group by role.role_id
+		order by role.update_time DESC
+		limit #{offset},#{pageSize}
+	</select>
+	<select id="getRoleMenuList" resultType="com.swd.ljdw.user.entity.dto.res.role.GetRoleMenuResDto">
+		select tm.menu_id, tm.parent_id, tm.name, tm.type, tm.sort,tm.trans
+		from t_role_menu trm
+		join t_menu tm on trm.menu_id = tm.menu_id
+		where
+		   tm.business = #{business}
+		<if test="roleId != null">
+		    and trm.role_id = #{roleId}
+		</if>
+		order by tm.sort
+	</select>
+
+	<select id="getRoleId" resultType="java.lang.Long">
+		select role_id
+		from t_user_role
+		where user_id = #{employeeId}
+	</select>
+    <select id="getListByRoleIds" resultType="com.swd.ljdw.user.entity.vo.RoleVo">
+		select <include refid="Base_Column_List"/>
+		from t_role
+		where role_id in (
+		    <foreach collection="list" separator="," item="roleId">
+				#{roleId}
+			</foreach>
+		)
+		and deleted = 0
+	</select>
+
+	<select id="listAllRole" resultType="com.swd.ljdw.user.entity.vo.RoleVo">
+		select <include refid="Base_Column_List"/>
+		from t_role
+		where deleted = 0
+	</select>
+
+</mapper>

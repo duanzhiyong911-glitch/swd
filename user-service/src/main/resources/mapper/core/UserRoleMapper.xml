@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.UserRoleDao">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="baseColumnMap" type="com.swd.ljdw.user.entity.po.UserRole">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="role_id" property="roleId"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, user_id, role_id
+    </sql>
+
+    <insert id="insert" parameterType="com.swd.ljdw.user.entity.po.UserRole">
+        insert into t_user_role (<include refid="Base_Column_List"/>)
+        values (#{id}, #{userId}, #{roleId})
+    </insert>
+
+    <insert id="insertBatch" parameterType="com.swd.ljdw.user.entity.po.UserRole">
+        insert into t_user_role (<include refid="Base_Column_List"/>)
+        values
+        <foreach collection="userRoleList" item="userRole" separator=",">
+            (#{userRole.id}, #{userRole.userId}, #{userRole.roleId})
+        </foreach>
+    </insert>
+    <update id="update">
+        update t_user_role
+        set role_id = #{roleId}
+        where user_id = #{userId}
+    </update>
+
+    <delete id="deleteByUserId" parameterType="java.lang.Long">
+        delete from t_user_role where user_id = #{userId}
+    </delete>
+
+    <!-- 根据userId查询 -->
+    <select id="getByUserId" resultMap="baseColumnMap" parameterType="java.lang.Long">
+        select <include refid="Base_Column_List"/> from t_user_role where user_id = #{userId}
+    </select>
+
+    <!-- 根据userId查询 -->
+    <select id="listByRoleIds" resultMap="baseColumnMap" parameterType="java.lang.Long">
+        select tr.id, tr.user_id, tr.role_id from t_user_role tr
+        left join t_employee te on tr.user_id = te.employee_id
+        where tr.role_id in
+        <foreach collection="roleIdList"  item="roleId" open="(" separator="," close=")"  >
+            #{roleId}
+        </foreach>
+        and te.ent_id = #{entId}
+    </select>
+
+    <select id="getRoleId" resultType="java.lang.Long" parameterType="java.lang.Long">
+        select role_id from t_user_role where user_id = #{userId}
+    </select>
+
+    <select id="getByUserIdList" resultMap="baseColumnMap" parameterType="String">
+        select <include refid="Base_Column_List"/>
+        from t_user_role
+        where user_id in (#{userIdList})
+    </select>
+
+    <select id="getByRoleId" resultMap="baseColumnMap" parameterType="java.lang.Long">
+        select <include refid="Base_Column_List"/> from t_user_role where role_id = #{roleId}
+    </select>
+
+</mapper>

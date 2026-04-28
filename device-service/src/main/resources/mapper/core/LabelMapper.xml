@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.LabelMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.pojo.label.Label">
+        <id property="labelId" column="label_id" jdbcType="CHAR"/>
+        <result property="tagId" column="tag_id" jdbcType="CHAR"/>
+        <result property="tagName" column="tag_name" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        label_id,tag_id,tag_name,
+        create_time,update_time
+    </sql>
+    <insert id="saveBatch" useGeneratedKeys="true" keyProperty="labelId">
+        insert into label (tag_id,tag_name,create_time,update_time)
+        values
+            <foreach collection="labelList" item="label" separator=",">
+                (#{label.tagId},#{label.tagName},#{label.createTime},#{label.updateTime})
+            </foreach>
+    </insert>
+
+    <select id="listLabelByTagNameAndIdLike" resultType="com.swd.ljdw.device.entity.pojo.label.LabelDto">
+        SELECT ll.label_id as labelId, ll.tag_id as tagId, ll.tag_name as tagName, ll.create_time as createTime, ll.update_time as updateTime
+        FROM label ll
+        WHERE (ll.tag_id like CONCAT('%' , #{condition} , '%') or ll.tag_name like CONCAT('%' , #{condition} , '%'))
+        and label_id in
+        <foreach collection="labelIds" item="labelId" open="(" separator="," close=")">
+            #{labelId}
+        </foreach>
+    </select>
+    <select id="listByLabelId" resultType="com.swd.ljdw.device.entity.pojo.label.LabelLink">
+        SELECT id, car_id as carId, label_id as labelId, create_time as createTime FROM label_link WHERE label_id = #{labelId}
+    </select>
+</mapper>

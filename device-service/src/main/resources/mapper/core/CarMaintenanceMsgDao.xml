@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarMaintenanceMsgDao">
+
+    <sql id="Base_Column_List">
+        maintainMsgId, carId, machineName, fkId, fkIdType, readFlag, remark, state, nextMileage,
+        date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+        date_format(nextTime,'%Y-%m-%d %H:%i:%s') as nextTime
+    </sql>
+
+    <select id="selectById" resultType="com.swd.ljdw.device.entity.dto.CarMaintenanceMsgDto">
+        select <include refid="Base_Column_List" /> from tCarMaintenanceMsg where maintainMsgId = #{maintainMsgId}
+    </select>
+
+
+    <select id="getList" resultType="com.swd.ljdw.device.entity.dto.CarMaintenanceMsgDto" parameterType="map">
+        select
+        cmm.maintainMsgId, cmm.carId, cmm.machineName, cmm.fkId, cmm.fkIdType, cmm.readFlag, cmm.remark, cmm.state, cmm.nextMileage,cmm.mileages,
+        cmm.createTime,cmm.nextTime,
+        m.preTime,m.preMileage,m.type,m.disable
+        from tCarMaintenanceMsg cmm
+        LEFT join tCarMaintenance m on cmm.carId=m.carId
+        <where>
+            cmm.fkId = #{fkId} and cmm.fkIdType = #{fkIdType}
+            <if test="carId != null">and cmm.carId = #{carId}</if>
+            <if test="machineName != null">and cmm.machineName like CONCAT('%' , #{machineName} , '%')</if>
+            <if test="readFlag != null">and cmm.readFlag = #{readFlag}</if>
+            <if test="state != null">and cmm.state = #{state}</if>
+            <if test="startTime != null"><![CDATA[and cmm.createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and cmm.createTime <= #{endTime} ]]> </if>
+            <if test="states != null">
+                and cmm.state in
+                <foreach item="state" collection="states" open="(" separator="," close=")">
+                    #{state}
+                </foreach>
+            </if>
+        </where>
+        order by cmm.createTime desc,m.maintenanceId desc
+        limit #{offset},${pageSize}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tCarMaintenanceMsg
+        <where>
+            fkId = #{fkId} and fkIdType = #{fkIdType}
+            <if test="carId != null">and carId = #{carId}</if>
+            <if test="machineName != null">and machineName like CONCAT('%' , #{machineName} , '%')</if>
+            <if test="readFlag != null">and readFlag = #{readFlag}</if>
+            <if test="state != null">and state = #{state}</if>
+            <if test="startTime != null"><![CDATA[and createTime >= #{startTime} ]]> </if>
+            <if test="endTime != null"><![CDATA[and createTime <= #{endTime} ]]> </if>
+            <if test="states != null">
+                and state in
+                <foreach item="state" collection="states" open="(" separator="," close=")">
+                    #{state}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <select id="getInfoByMaintainMsgId" resultType="com.swd.ljdw.device.entity.pojo.CarMaintenance">
+        select m.mileages,cmt.machineName,cmt.imei,
+               date_format(cmt.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime,
+               date_format(cmt.preTime,'%Y-%m-%d %H:%i:%s') as preTime,
+               date_format(cmt.nextTime,'%Y-%m-%d %H:%i:%s') as nextTime,
+               date_format(m.createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+               cmt.preMileage,cmt.carId,cmt.nextMileage,cmt.type from tCarMaintenance cmt
+                                                                          LEFT join tCarMaintenanceMsg m on cmt.carId=m.carId
+        where maintainMsgId=#{maintainMsgId}
+        limit 1
+    </select>
+
+    <delete id="removeByIds">
+        delete from tCarMaintenanceMsg where maintainMsgId in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <delete id="deleteAllByUser">
+        delete from tCarMaintenanceMsg
+        <where>
+            userId=#{userId} and userType=#{userType}
+            <if test="readFlag != null"> and readFlag=#{readFlag}</if>
+        </where>
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.dto.CarMaintenanceMsgDto">
+        update tCarMaintenanceMsg
+        <set>
+            <if test="maintainMsgId != null">maintainMsgId = #{maintainMsgId},</if>
+            <if test="machineName != null">machineName = #{machineName},</if>
+            <if test="userId != null">userId = #{userId},</if>
+            <if test="userType != null">userType = #{userType},</if>
+            <if test="createTime != null">createTime = #{createTime},</if>
+            <if test="readFlag != null">readFlag = #{readFlag},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="state != null">state = #{state},</if>
+        </set>
+        where maintainMsgId = #{maintainMsgId}
+    </update>
+
+    <!-- 消息中心功能 -->
+    <update id="updateReadByIdsBatch">
+        update tCarMaintenanceMsg set readFlag=1 where fkId=#{userId} and fkIdType=#{userType} and maintainMsgId in
+        <foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateAllReadByUser">
+        update tCarMaintenanceMsg set readFlag=1 where fkId=#{userId} and fkIdType=#{userType}
+    </update>
+
+    <delete id="deleteByIdsBatch" parameterType="map">
+        delete from tCarMaintenanceMsg where maintainMsgId in
+        <foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+            #{id}
+        </foreach>
+        and fkId=#{userId} and fkIdType=#{userType}
+    </delete>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert tCarMaintenanceMsg(maintainMsgId,
+        carId,
+        machineName,
+        fkId,
+        fkIdType,
+        createTime,
+        readFlag,
+        remark,
+        state,
+        mileages,
+        nextTime,
+        nextMileage) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.maintainMsgId}, #{item.carId}, #{item.machineName}, #{item.fkId}, #{item.fkIdType},
+            #{item.createTime}, #{item.readFlag},
+            #{item.remark}, #{item.state}, #{item.mileages}, #{item.nextTime}, #{item.nextMileage})
+        </foreach>
+    </insert>
+
+</mapper>

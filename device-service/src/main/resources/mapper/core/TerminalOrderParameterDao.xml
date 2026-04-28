@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.TerminalOrderParameterDao">
+    <insert id="batchSave">
+        insert into terminal_order_parameter(
+        parameterId,
+        parameterNameTransCode,
+        orderId,
+        parameterType,
+        parameterKey,
+        rule,
+        format,
+        defaultValue,
+        placeHolder,
+        preDescTransCode,
+        postDescTransCode,
+        remarkTransCode,
+        required,
+        sort
+        ) values
+        <foreach collection="parameterList" item="param" separator=",">
+            (
+            #{param.parameterId}, #{param.parameterNameTransCode}, #{param.orderId},
+            #{param.parameterType}, #{param.parameterKey}, #{param.rule},
+            #{param.format}, #{param.defaultValue}, #{param.placeHolder}, #{param.preDescTransCode},
+            #{param.postDescTransCode}, #{param.remarkTransCode}, #{param.required}, #{param.sort}
+            )
+        </foreach>
+    </insert>
+    <update id="update">
+        update terminal_order_parameter
+        set parameterNameTransCode = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.parameterNameTransCode}</foreach>,
+        parameterType = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.parameterType}</foreach>,
+        parameterKey = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.parameterKey}</foreach>,
+        rule = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.rule}</foreach>,
+        format = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.format}</foreach>,
+        defaultValue = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.defaultValue}</foreach>,
+        placeHolder = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.placeHolder}</foreach>,
+        preDescTransCode = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.preDescTransCode}</foreach>,
+        postDescTransCode = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.postDescTransCode}</foreach>,
+        remarkTransCode = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.remarkTransCode}</foreach>,
+        required = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.required}</foreach>,
+        sort = <foreach collection="list" item="param" separator=" " open="case parameterId" close="end">when #{param.parameterId} then #{param.sort}</foreach>
+        where parameterId in (
+        <foreach collection="list" item="param" separator=",">
+            #{param.parameterId}
+        </foreach>
+        )
+    </update>
+    <delete id="delete">
+        delete from terminal_order_parameter where parameterId in (
+        <foreach collection="list" item="parameterId" separator=",">
+            #{parameterId}
+        </foreach>
+        )
+    </delete>
+    <delete id="deleteByOrderId">
+        delete from terminal_order_parameter where orderId = #{orderId}
+    </delete>
+
+    <select id="getByOrderId" resultType="com.swd.ljdw.device.entity.po.TerminalOrderParameter">
+        select parameterId,
+               parameterNameTransCode,
+               orderId,
+               parameterType,
+               parameterKey,
+               rule,
+               format,
+               defaultValue,
+               placeHolder,
+               preDescTransCode,
+               postDescTransCode,
+               remarkTransCode,
+               required,
+               sort
+        from terminal_order_parameter
+        where orderId = #{orderId}
+        order by sort
+    </select>
+    <select id="getParameterList" resultType="com.swd.ljdw.device.entity.po.TerminalOrderParameter">
+        select parameterId,
+        parameterNameTransCode,
+        orderId,
+        parameterType,
+        parameterKey,
+        rule,
+        format,
+        defaultValue,
+        placeHolder,
+        preDescTransCode,
+        postDescTransCode,
+        remarkTransCode,
+        required,
+        sort
+        from terminal_order_parameter
+        where orderId in (
+        <foreach collection="orderIdList" item="orderId" separator=",">
+            #{orderId}
+        </foreach>
+        )
+    </select>
+</mapper>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!--定义日志文件的存储地址 勿在 LogBack 的配置中使用相对路径-->
+    <springProperty scope="context" name="LOG_HOME" source="log.dir" />
+    <springProperty scope="context" name="app" source="spring.application.name"/>
+    <springProperty scope="context" name="env" source="spring.profiles.active"/>
+    <springProperty scope="context" name="LOKI_URL" source="loki.url"/>
+    <springProperty scope="context" name="SENTRY_DSN" source="sentry.dsn"/>
+
+    <conversionRule conversionWord="ip" converterClass="com.swd.ljdw.protocol.config.IPConverterConfig" />
+
+    <!-- 彩色日志控制台输出 -->
+    <!--    <property name="CONSOLE_LOG_PATTERN"-->
+    <!--              value="%yellow(%d{yyyy-MM-dd HH:mm:ss.SSS}) %white(%-5level) [${app}] [%X{tid}] [%X{userId}] %blue([%thread]) %green(%C:%M:%L) - %cyan(%msg%n)"/>-->
+
+    <property name="CONSOLE_LOG_PATTERN"
+              value="%yellow(%d{yyyy-MM-dd HH:mm:ss.SSS})|%white(%-5level)|${app}|%replace(%replace(%X{tid}){'TID:',''}){'N/A',''}|%X{userId}|%blue(%thread)|%green(%C:%M:%L)| - %cyan(%msg%n)"/>
+
+    <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
+    <!-- 文件输出 -->
+    <property name="FILE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS}|%-5level|${app}|%replace(%replace(%X{tid}){'TID:',''}){'N/A',''}|%X{userId}|%thread|%logger{20}:%L| - %msg%n"/>
+
+    <!-- 控制台输出 -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="org.apache.skywalking.apm.toolkit.log.logback.v1.x.mdc.TraceIdMDCPatternLogbackLayout">
+                <!--格式化输出：%d表示日期，%X{tid}表示追踪Id，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
+                <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 按照每天生成日志文件 -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${app}-info.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <FileNamePattern>${LOG_HOME}/${app}.%d{yyyy-MM-dd}.%i.log.gz</FileNamePattern>
+            <!--日志文件保留天数-->
+            <MaxHistory>15</MaxHistory>
+            <MaxFileSize>1GB</MaxFileSize>
+            <totalSizeCap>200GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="org.apache.skywalking.apm.toolkit.log.logback.v1.x.mdc.TraceIdMDCPatternLogbackLayout">
+                <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- DEBUG级别日志 按照每天生成日志文件 -->
+    <appender name="DEBUG"  class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${app}-debug.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--日志文件输出的文件名-->
+            <FileNamePattern>${LOG_HOME}/${app}-debug-log.%d{yyyy-MM-dd}.%i.log.gz</FileNamePattern>
+            <MaxFileSize>500MB</MaxFileSize>
+            <!--日志文件保留天数-->
+            <MaxHistory>5</MaxHistory>
+            <totalSizeCap>10GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="org.apache.skywalking.apm.toolkit.log.logback.v1.x.mdc.TraceIdMDCPatternLogbackLayout">
+                <!--格式化输出：%d表示日期，%thread表示线程名，%-5level：级别从左显示5个字符宽度%msg：日志消息，%n是换行符-->
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!-- 此日志文件只记录DEBUG级别的 -->
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>DEBUG</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <appender name="ERROR"  class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${app}-error.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!--日志文件输出的文件名-->
+            <FileNamePattern>${LOG_HOME}/${app}-error.%d{yyyy-MM-dd}.%i.log.gz</FileNamePattern>
+            <MaxFileSize>500MB</MaxFileSize>
+            <!--日志文件保留天数-->
+            <MaxHistory>15</MaxHistory>
+            <totalSizeCap>100GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+            <layout class="org.apache.skywalking.apm.toolkit.log.logback.v1.x.mdc.TraceIdMDCPatternLogbackLayout">
+                <pattern>${FILE_LOG_PATTERN}</pattern>
+            </layout>
+            <charset>UTF-8</charset>
+        </encoder>
+        <!-- 此日志文件只记录ERROR级别的 -->
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <!-- 过滤的日志级别 -->
+            <level>ERROR</level>
+            <!--匹配到就允许-->
+            <onMatch>ACCEPT</onMatch>
+            <!--没有匹配到就禁止-->
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <!-- Loki4jAppender 配置 -->
+<!--    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">-->
+<!--        <batchMaxItems>1000</batchMaxItems>-->
+<!--        <batchTimeoutMs>5000</batchTimeoutMs>-->
+<!--        <http class="com.github.loki4j.logback.ApacheHttpSender">-->
+<!--            <url>${LOKI_URL}</url>-->
+<!--        </http>-->
+<!--        <format>-->
+<!--            <label>-->
+<!--                <pattern>env=${env:-},app=${app:-},level=%level,ip=%ip</pattern>-->
+<!--            </label>-->
+<!--            <message>-->
+<!--                <pattern>%-5level|%replace(%replace(%X{tid}){'TID:',''}){'N/A',''}|%X{userId}|%thread|%logger{20}:%L - %msg %ex</pattern>-->
+<!--            </message>-->
+<!--            <sortByTime>true</sortByTime>-->
+<!--        </format>-->
+<!--    </appender>-->
+
+    <!--Sentry Appender-->
+    <appender name="SENTRY_APPENDER" class="io.sentry.logback.SentryAppender">
+        <options>
+            <dsn>${SENTRY_DSN}</dsn>
+        </options>
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+    </appender>
+
+    <root level="INFO">
+        <springProfile name="dev,dev-abroad">
+            <appender-ref ref="STDOUT"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="DEBUG"/>
+            <appender-ref ref="ERROR"/>
+        </springProfile>
+        <springProfile name="local">
+            <appender-ref ref="STDOUT"/>
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="DEBUG"/>
+            <appender-ref ref="ERROR"/>
+        </springProfile>
+        <springProfile name="test,test-abroad">
+            <appender-ref ref="STDOUT"/>
+            <appender-ref ref="FILE"/>
+            <!--            <appender-ref ref="DEBUG"/>-->
+            <appender-ref ref="ERROR"/>
+        </springProfile>
+        <springProfile name="pre-release,internal,abroad,abroad-pre-release">
+            <appender-ref ref="FILE"/>
+            <appender-ref ref="ERROR"/>
+        </springProfile>
+<!--        <springProfile name="test,pre-release,internal,dev-abroad,test-abroad,abroad,abroad-pre-release">-->
+<!--            <appender-ref ref="LOKI"/>-->
+<!--        </springProfile>-->
+<!--        <springProfile name="abroad">-->
+<!--            <appender-ref ref="SENTRY_APPENDER" />-->
+<!--        </springProfile>-->
+    </root>
+</configuration>

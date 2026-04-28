@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.CaptureCenterMapper">
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        machineName,imei,pictureName,lon,lat,createTime,url
+    </sql>
+    <sql id="Union_Column_List">
+        attachmentBatch.machineName,attachmentBatch.imei,attachment.id as attachmentId,attachment.pictureName,attachment.lon,attachment.lat,attachment.url,attachmentBatch.createTime
+    </sql>
+
+    <select id="getCaptureList" resultType="com.swd.ljdw.multimedia.entity.dto.CaptureCenterRespVo">
+        select
+        <include refid="Union_Column_List"/>
+            from t_enterprise_join te left join tcar_join tc on te.ent_id = tc.entId
+        left join  tAttachmentBatch as attachmentBatch on tc.carId = attachmentBatch.carId
+        inner join tAttachment as attachment
+        on attachment.attachmentBatchId = attachmentBatch.id
+        <where>
+            <choose>
+                <when test="carIds != null and carIds != ''">
+                    and attachmentBatch.carId in (#{carIds})
+                </when>
+                <when test="subFlag != null and subFlag == 1">
+                    and te.parent_link like concat(#{parentLink}, '%')
+                </when>
+                <otherwise>
+                    and te.ent_id = #{entId}
+                </otherwise>
+            </choose>
+            <if test="startTime != null and startTime!='' and endTime != null and endTime!=''">
+                and attachmentBatch.createTime between #{startTime} and #{endTime}
+            </if>
+            and attachment.isDelete = 0 and attachment.url is not null
+            and attachmentBatch.attachmentBatchType = 1
+        </where>
+        order by attachmentBatch.createTime desc
+        limit #{rowIndex},#{rowCount}
+    </select>
+
+    <select id="getCaptureListTotal" resultType="Integer">
+        select count(*)
+        from t_enterprise_join te left join tcar_join tc on te.ent_id = tc.entId
+        left join  tAttachmentBatch as attachmentBatch on tc.carId = attachmentBatch.carId
+        inner join tAttachment as attachment
+        on attachment.attachmentBatchId = attachmentBatch.id
+        <where>
+            <choose>
+                <when test="carIds != null and carIds != ''">
+                    and attachmentBatch.carId in (#{carIds})
+                </when>
+                <when test="subFlag != null and subFlag == 1">
+                    and te.parent_link like concat(#{parentLink}, '%')
+                </when>
+                <otherwise>
+                    and te.ent_id = #{entId}
+                </otherwise>
+            </choose>
+              and attachmentBatch.attachmentBatchType = 1
+            <if test="startTime != null and endTime != null">
+                and attachmentBatch.createTime between #{startTime} and #{endTime}
+            </if>
+                and isDelete = 0
+        </where>
+    </select>
+
+    <update id="deleteCapturePicture">
+        update tattachment
+        set `isDelete` = 1
+        where `id` in
+        <foreach collection="attachmentIds" item="id" index="index" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+
+    </update>
+
+
+</mapper>

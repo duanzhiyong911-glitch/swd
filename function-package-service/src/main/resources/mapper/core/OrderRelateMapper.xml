@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.OrderRelateMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="orderRelateMap" type="com.swd.ljdw.function.pack.entity.pojo.Package.dto.OrderRelateDTO">
+        <result column="id" property="id" />
+        <result column="provider_order_id" property="providerOrderId" />
+        <result column="son_order_id" property="sonOrderId" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, provider_order_id, son_order_id, create_time, update_time
+    </sql>
+
+	<sql id="Base_Table">
+		t_order_relate
+	</sql>
+
+    <select id="selectNoShipOrder" resultType="java.lang.Long">
+        select count(co.orderId) from t_order_relate cor
+        left join client_service_provider_order cspo on cor.provider_order_id = cspo.id
+        left join t_order co on co.orderId = cor.son_order_id
+        where co.isShip = 0
+        and cspo.id = #{orderId}
+    </select>
+
+</mapper>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.TestDeviceMapper">
+
+    <select id="findUserByPage" resultType="com.swd.ljdw.device.entity.dto.TestDevicePageMultiTableResDto">
+        select td.device_test_id, td.device_test_name, td.device_test_desc,
+        td.create_time, td.update_time, td.user_test_id
+        from t_test_device td
+        where 1=1
+        <if test="params.deviceTestName!=null and params.deviceTestName!=''">
+            and td.device_test_name like concat('%', #{params.deviceTestName}, '%')
+        </if>
+        <if test="params.userTestId!=null and params.userTestId!=''">
+            and td.user_test_id = #{params.userTestId}
+        </if>
+        order by td.create_time desc
+    </select>
+
+
+</mapper>

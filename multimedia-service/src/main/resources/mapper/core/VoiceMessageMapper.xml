@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.multimedia.mapper.core.VoiceMessageDao">
+
+
+  <sql id="Base_Column_List">
+    id, fkId, fkIdType, machineName, msg, msgType, sender, serNO, state, readFlag,voiceId,
+	date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime, carId,
+	date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, imei, voiceType
+  </sql>
+
+  <sql id="Base_Column_List_Tmp">
+    id, fkId, fkIdType, machineName, msg, msgType, sender, serNO, state, readFlag,voiceId,createTime as createTimeTmp,
+	date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime, carId,
+	date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, imei, voiceType
+  </sql>
+
+  <sql id="Base_Statu_Column_List">
+    id, msg, serNO, state,imei,msgType,
+	date_format(createTime,'%Y-%m-%d %H:%i:%s') as createTime,
+	date_format(updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, voiceType,requestId
+  </sql>
+
+  <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select  <include refid="Base_Column_List" /> from tVoiceMessage where id = #{id}
+  </select>
+
+<!--  <select id="getListByMap" resultType="com.swd.ljdw.web.pojo.VoiceMsgVo">-->
+<!--    select  <include refid="Base_Column_List" /> from tVoiceMessage where-->
+<!--      userId = #{userId} and userType = #{userType}-->
+<!--    <if test="state != null">-->
+<!--      and state = #{state}-->
+<!--    </if>-->
+<!--    <if test="readFlag != null">-->
+<!--      and readFlag = #{readFlag}-->
+<!--    </if>-->
+<!--  </select>-->
+
+
+  <select id="getListByMap" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    SELECT <include refid="Base_Column_List" /> FROM tVoiceMessage
+    WHERE carId = #{carId}
+    ORDER BY createTime DESC limit #{offset},${pageSize}
+  </select>
+  
+  <select id="getListByMapCount" resultType="Integer">
+    select  count(*) from tVoiceMessage  where carId = #{carId}
+  </select>
+
+  <select id="getUnReadCount" parameterType="map" resultType="java.lang.Integer">
+    select  count(*) from tVoiceMessage  where fkId = #{fkId} and fkIdType = #{fkIdType} and readFlag = 0
+    <if test="carId != null">
+      and carId = #{carId}
+    </if>
+  </select>
+
+  <select id="getUnReadGroupByCarIdCount" resultType="com.swd.ljdw.multimedia.entity.dto.VoiceCountDto"
+          parameterType="map">
+    select count(*) as count, carId from tVoiceMessage
+        where fkId = #{fkId} and fkIdType = #{fkIdType} and readFlag = 0
+        and carId in (${carIds})
+        group by carId
+  </select>
+
+  <sql id="VoiceMessageRelevancy_Base_Column_List">
+    t2.id, t2.fkId, t2.fkIdType, t2.machineName, t2.msg, t2.msgType, t2.sender, t2.serNO, t2.state, t2.readFlag,t2.voiceId,
+    date_format(t2.createTime,'%Y-%m-%d %H:%i:%s') as createTime, t2.carId,
+	date_format(t2.updateTime,'%Y-%m-%d %H:%i:%s') as updateTime, t2.imei, t2.voiceType
+  </sql>
+  <select id="getGroupLastMessageWith" parameterType="map" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select <include refid="VoiceMessageRelevancy_Base_Column_List" /> from
+    tVoiceMessageRelevancy t1 left join tVoiceMessage t2  ON t1.imei = t2.imei 	where t2.id  in (
+    select max(id) as id from tVoiceMessage WHERE fkId = #{fkId} and fkIdType = #{fkIdType}
+    group by carId
+    )
+    <if test="inLists != null">
+      and
+      <foreach item="inList" collection="inLists" open="(" separator="or" close=")">
+        t1.imei in (${inList})
+      </foreach>
+    </if>
+    and t1.fkId = #{fkId}
+    and t1.fkIdType = #{fkIdType}
+  </select>
+
+
+  <select id="getGroupLastMessageWithByCarId" parameterType="map" resultType="java.lang.String">
+    select distinct t2.imei from  tVoiceMessage t2  where t2.id  in (
+      select max(id) as id from tVoiceMessage WHERE fkId = #{fkId} and fkIdType = #{fkIdType}
+      group by carId
+    )
+    <if test="inLists != null">
+      and
+      <foreach item="inList" collection="inLists" open="(" separator="or" close=")">
+        t2.imei in (${inList})
+      </foreach>
+    </if>
+  </select>
+
+  <select id="getLastTimeAutoRecordByCarId" resultType="com.swd.ljdw.api.pojo.multimedia.RemoteVoiceMessageDto" parameterType="Long">
+      select <include refid="Base_Column_List"/>
+      from tVoiceMessage
+      where id = (
+          select A.id from (
+              select id from tVoiceMessage
+              where carId = #{carId} and voiceType = 1 and msgType = 4 order by id desc limit 1
+          ) as A
+      )
+  </select>
+
+  <select id="getFirstTime" resultType="java.lang.String">
+        SELECT createTime from tVoiceMessage where id = (
+			SELECT MIN(id) from tVoiceMessage where carId = #{carId}
+		)
+  </select>
+
+
+  <select id="getVoiceReordResultByMap" parameterType="map" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select  <include refid="Base_Statu_Column_List" /> from tVoiceMessage where msgType = #{msgType}
+    <if test="serNo != null and serNo != ''">
+      and serNo = #{serNo}
+    </if>
+  </select>
+
+  <select id="getLastTimeManualRecordByCarId" resultType="com.swd.ljdw.api.pojo.multimedia.RemoteVoiceMessageDto">
+      select <include refid="Base_Column_List"/>
+      from tVoiceMessage
+      where id = (
+          select A.id from (
+              select id from tVoiceMessage
+              where carId = #{carId} and voiceType = 0 and (msgType = 4 or msgType = 5) order by id desc limit 1
+          ) as A
+      )
+  </select>
+
+  <select id="getListByCarIdMsgType" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select <include refid="Base_Column_List_Tmp" /> from tVoiceMessage
+    where carId = #{carId} and msgType = #{msgType} and createTime between #{startTime} and #{endTime}
+    order by createTimeTmp
+  </select>
+
+  <select id="getPreviousVoiceMessage" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select <include refid="Base_Column_List_Tmp" /> from tVoiceMessage where carId = #{carId} and msgType = #{msgType} and
+    createTime <![CDATA[ < ]]> #{startTime} order by createTimeTmp desc limit 1
+  </select>
+
+  <select id="getOrderVoiceMessageId" resultType="Long">
+    select  id from tVoiceMessage where serNo = #{serNo} order by id limit 1
+  </select>
+
+  <select id="getNewestVoiceMessageList" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select  <include refid="Base_Column_List" /> from tVoiceMessage where carId = #{carId} order by id desc limit ${pageSize}
+  </select>
+
+  <select id="getListBeforeVoiceMessageId" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select <include refid="Base_Column_List" /> from tVoiceMessage where carId = #{carId} and id <![CDATA[ < ]]> #{voiceMessageId} order by id desc limit ${pageSize}
+  </select>
+
+  <select id="getListAfterVoiceMessageId" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select  <include refid="Base_Column_List" /> from tVoiceMessage where carId = #{carId} and id <![CDATA[ > ]]> #{voiceMessageId} order by id limit ${pageSize}
+  </select>
+
+  <select id="getListAfterVoiceMessageIdContainSelf" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select <include refid="Base_Column_List" /> from tVoiceMessage where carId = #{carId} and id <![CDATA[ >= ]]> #{voiceMessageId} order by id limit ${pageSize}
+  </select>
+    <select id="getSuccessManualRecord" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+      select  <include refid="Base_Statu_Column_List" /> from tVoiceMessage
+      where voiceType=0 and state=3 and msgType=4
+      and createTime >= #{createTime}
+      order by createTime desc
+    </select>
+  <select id="getLastRecord" resultType="java.lang.String">
+    select imei from tVoiceMessage
+    where
+    <foreach collection="list"  separator="or" open="(" close=")" item="item">
+      imei=#{item.imei} and id > #{item.id}
+    </foreach>
+    group by  imei
+  </select>
+  <select id="getVoiceReordResult" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    select  <include refid="Base_Statu_Column_List" /> from tVoiceMessage where msgType = 5 or msgType = 6
+  </select>
+
+
+  <delete id="deleteBatch" parameterType="map">
+    delete from tVoiceMessage where  carId = #{carId} and id in
+    <foreach item="messageId" collection="messageIds" open="(" separator="," close=")">
+      #{messageId}
+    </foreach>
+  </delete>
+
+
+  <delete id="deleteByCarId" parameterType="map">
+    delete from tVoiceMessage where carId = #{carId} and fkIdType =  #{fkIdType} and fkId = #{fkId}
+  </delete>
+
+  <delete id="deleteByCarIdIsNotUserId" >
+    delete from tVoiceMessage where   fkId != carId and carId in
+    <foreach item="carId" collection="carIds" open="(" separator="," close=")">
+       #{carId}
+     </foreach>
+  </delete>
+
+
+  <delete id="deleteByImei">
+       delete from tVoiceMessage where  imei = #{imei}
+   </delete>
+
+  <delete id="deleteByImeis">
+    delete from tVoiceMessage where imei in
+    <foreach collection="imeis" item="item" open="(" separator="," close=")">
+      #{item}
+    </foreach>
+  </delete>
+
+
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.swd.ljdw.api.pojo.multimedia.RemoteVoiceMessageDto" useGeneratedKeys="true">
+    insert into tVoiceMessage (fkId, fkIdType, machineName, msg, msgType, sender, serNO, state, readFlag, createTime, carId,updateTime, imei, voiceType )
+    values (#{fkId}, #{fkIdType}, #{machineName}, #{msg}, #{msgType}, #{sender},
+		#{serNO}, #{state}, #{readFlag}, #{createTime}, #{carId}, #{updateTime}, #{imei},#{voiceType} )
+  </insert>
+
+
+  <update id="updateById" parameterType="com.swd.ljdw.api.pojo.multimedia.RemoteVoiceMessageDto">
+    update tVoiceMessage
+    <set>
+      <if test="machineName != null">
+        machineName = #{machineName},
+      </if>
+      <if test="msg != null">
+        msg = #{msg},
+      </if>
+      <if test="msgType != null">
+        msgType = #{msgType},
+      </if>
+
+      <if test="serNO != null">
+        serNO = #{serNO},
+      </if>
+      <if test="state != null">
+        state = #{state},
+      </if>
+      <if test="readFlag != null">
+        readFlag = #{readFlag},
+      </if>
+      <if test="updateTime != null">
+        updateTime = #{updateTime},
+      </if>
+    </set>
+    where id = #{id}
+  </update>
+
+    <update id="updateReadByCarId" parameterType="map">
+      update tVoiceMessage set readFlag = 1 where carId = #{carId} and fkId = #{fkId} and fkIdType = #{fkIdType} and readFlag = 0
+    </update>
+
+  <update id="updateReadByCarIdAll" parameterType="map">
+      update tVoiceMessage set readFlag = 1 where fkIdType = #{fkIdType} and fkId = #{fkId} and readFlag = 0
+    </update>
+
+  <select id="getLastMessage" resultType="com.swd.ljdw.multimedia.entity.po.VoiceMessagePo">
+    SELECT <include refid="Base_Statu_Column_List" />  from tvoicemessage
+    where imei = #{imei} and msgType = #{msgType} and voiceType in (0,1) ORDER BY id desc Limit 1;
+  </select>
+
+  <update id="updateVoiceMessageByMap">
+    update tvoicemessage
+    <set>
+      <if test="msgType != null">
+        msgType = #{msgType},
+      </if>
+      <if test="state != null">
+        state = #{state},
+      </if>
+      <if test="updateTime != null">
+        updateTime = #{updateTime},
+      </if>
+    </set>
+    where serNO = #{serNo} and msgType = 5
+  </update>
+</mapper>

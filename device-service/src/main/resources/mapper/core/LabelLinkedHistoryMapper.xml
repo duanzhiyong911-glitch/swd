@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.LabelLinkedHistoryMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.pojo.label.LabelLinkedHistory">
+            <id property="id" column="id" jdbcType="BIGINT"/>
+            <result property="labelId" column="label_id" jdbcType="BIGINT"/>
+            <result property="tagName" column="tag_name" jdbcType="VARCHAR"/>
+            <result property="carId" column="car_id" jdbcType="BIGINT"/>
+            <result property="status" column="status" jdbcType="TINYINT"/>
+            <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+            <result property="cancelTime" column="cancel_time" jdbcType="TIMESTAMP"/>
+            <result property="fkId" column="fk_id" jdbcType="BIGINT"/>
+            <result property="fkIdType" column="fk_id_type" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,label_id,tag_name,
+        car_id,status,create_time,
+        cancel_time,fk_id,fk_id_type
+    </sql>
+
+    <!-- 批量取消标签关联记录 -->
+    <update id="cancelStatusByLinkIds">
+        update label_linked_history set status = 0,cancel_time = #{updateTime}, fk_id = #{userId}, fk_id_type = #{userType} where link_id in
+        <foreach collection="linkIds" item="item" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </update>
+
+    <!-- 批量插入标签关联记录 -->
+    <insert id="saveBatch" useGeneratedKeys="true" keyProperty="id">
+        insert into label_linked_history (link_id,label_id,tag_id,tag_name,car_id,status,create_time,fk_id,fk_id_type) values
+        <foreach collection="labelLinkedHistories" item="item" separator=",">
+            (
+            #{item.linkId},
+            #{item.labelId},
+            #{item.tagId},
+            #{item.tagName},
+            #{item.carId},
+            #{item.status},
+            #{item.createTime},
+            #{item.fkId},
+            #{item.fkIdType}
+            )
+        </foreach>
+    </insert>
+</mapper>

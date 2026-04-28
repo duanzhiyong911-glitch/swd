@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.DepartmentDao">
+
+    <insert id="insert">
+        insert into t_department(dept_id, ent_id, dept_name,
+                                 parent_id, dept_level, parent_link,
+                                 sub_alarm,create_time, update_time)
+        values (#{deptId}, #{entId}, #{deptName},
+                #{parentId}, #{deptLevel}, #{parentLink},
+                #{subAlarm},#{createTime}, #{updateTime})
+    </insert>
+    <update id="update">
+        update t_department
+        set dept_name = #{deptName}
+        where dept_id = #{deptId}
+          and ent_id = #{entId}
+    </update>
+    <update id="updateParentId">
+        update t_department
+        set update_time = #{updateTime},
+            parent_id = #{dept.parentId}
+        where dept_id = #{dept.deptId}
+    </update>
+    <update id="transfer">
+        update t_department
+        <set>
+            update_time = #{updateTime},
+            parent_link = <foreach collection="list" item="dept" open="(case " close=" else parent_link end)" separator=" ">when dept_id = #{dept.deptId} then #{dept.parentLink}</foreach>,
+            dept_level = <foreach collection="list" item="dept" open="(case " close=" else dept_level end)" separator=" ">when dept_id = #{dept.deptId} then #{dept.deptLevel}</foreach>,
+        </set>
+        where dept_id in
+        <foreach collection="list" item="dept" open="(" separator="," close=")">
+            #{dept.deptId}
+        </foreach>
+    </update>
+    <update id="updateSubAlarm">
+        update t_department
+        set sub_alarm = #{subAlarm}
+        where dept_id = ${deptId}
+    </update>
+    <update id="updateRootDeptName">
+        update t_department
+        set update_time = #{updateTime},
+            dept_name = #{rootDeptName}
+        where ent_id = #{entId} and parent_id = -1
+    </update>
+
+    <delete id="delete">
+        delete from t_department
+        where dept_id = #{deptId}
+    </delete>
+    <delete id="deleteOfEnt">
+        delete from t_department
+        where ent_id = #{entId}
+    </delete>
+
+    <select id="get" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level,
+               parent_link,
+               create_time,
+               update_time
+        from t_department
+        where dept_id = #{deptId}
+    </select>
+
+    <select id="getDepartmentByPage" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+        ent_id,
+        dept_name,
+        parent_id,
+        dept_level,
+        parent_link,
+        create_time,
+        update_time
+        from t_department
+        limit ${offset},${pageSize}
+    </select>
+
+    <select id="getAllDepartmentList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               dept_name,
+               parent_id,
+               dept_level
+        from t_department
+        where ent_id = #{entId}
+        order by dept_level
+    </select>
+    <select id="getParentLink" resultType="java.lang.String">
+        select parent_link
+        from t_department
+        where dept_id = #{deptId}
+    </select>
+    <select id="getLevelInfoById" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id, dept_level, parent_link
+        from t_department
+        where dept_id = #{deptId}
+    </select>
+    <select id="getAllSubLevelInfoList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id, parent_id
+        from t_department
+        where parent_link like concat(#{parentLink,jdbcType=VARCHAR}, '%')
+    </select>
+    <select id="exist" resultType="java.lang.Long">
+        select dept_id
+        from t_department
+        where ent_id = #{entId}
+        and dept_id in (
+            <foreach collection="list" item="deptId" separator=",">
+                #{deptId}
+            </foreach>
+        )
+    </select>
+    <select id="getDepartmentPage" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id, dept_name
+        from t_department
+        where ent_id = #{entId}
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="getDeptList" resultType="com.swd.ljdw.user.entity.dto.res.department.DeptBriefResDto">
+        select dept_id, dept_name
+        from t_department
+        where dept_id in (
+            <foreach collection="list" separator="," item="deptId">
+                #{deptId}
+            </foreach>
+        )
+        <if test="queryStr != null and queryStr != ''">
+          and dept_name like concat('%', #{queryStr, jdbcType=VARCHAR}, '%')
+        </if>
+    </select>
+    <select id="getDepartmentByEmployeeId" resultType="com.swd.ljdw.user.entity.po.Department">
+        select t_department.dept_id,
+               t_department.ent_id,
+               t_department.dept_name,
+               t_department.parent_id,
+               t_department.dept_level,
+               t_department.parent_link,
+               t_department.create_time,
+               t_department.update_time,
+               t_department.sub_alarm
+        from t_department_employee
+                 join t_department on t_department_employee.dept_id = t_department.dept_id
+        where employee_id = #{employeeId}
+    </select>
+
+    <select id="getAllSubBriefInfoList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level
+        from t_department
+        where parent_link like concat(#{parentLink, jdbcType=VARCHAR}, '%')
+        order by dept_level asc
+    </select>
+
+    <select id="getDepartment" resultType="com.swd.ljdw.user.entity.dto.res.GetDepartmentResDto">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level
+        from t_department
+        where dept_id in (
+            <foreach collection="deptIds" item="deptId" separator=",">
+                #{deptId}
+            </foreach>
+        )
+          <if test="queryStr != null and queryStr.length() != 0">
+            and dept_name like concat('%', #{queryStr, jdbcType=VARCHAR}, '%')
+          </if>
+        order by dept_level asc
+    </select>
+    <select id="getList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level,
+               parent_link,
+               create_time,
+               update_time,
+               sub_alarm
+        from t_department
+        where dept_id in
+        <foreach collection="deptIdList" separator="," item="deptId" open="(" close=")">
+            #{deptId}
+        </foreach>
+    </select>
+    <select id="getDepartmentList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id, dept_name
+        from t_department
+        where ent_id = #{entId}
+    </select>
+    <select id="getAllDeptId" resultType="java.lang.Long">
+        select dept_id from t_department;
+    </select>
+    <select id="getAllObjectDto" resultType="com.swd.ljdw.user.entity.dto.mid.ObjectDto">
+        select dept_id as objectId, parent_id as parentId from t_department;
+    </select>
+
+    <select id="getListByDeptIds" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+            ent_id,
+            dept_name,
+            parent_id,
+            dept_level,
+            parent_link,
+            sub_alarm,
+            create_time,
+            update_time
+        from t_department
+        <where>
+            dept_id in
+            <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">
+                #{deptId}
+            </foreach>
+        </where>
+        order by dept_level asc
+    </select>
+    <select id="getDirectSub" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id
+        from t_department
+        where parent_id = #{deptId} or dept_id = #{deptId}
+    </select>
+    <select id="getVirtualDept" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level,
+               parent_link,
+               sub_alarm,
+               create_time,
+               update_time
+        from t_department
+        where ent_id = #{entId} and parent_id = -1;
+    </select>
+    <select id="hasSub" resultType="java.lang.Integer">
+        select count(*)
+        from t_department
+        where parent_id = #{deptId}
+        limit 1
+    </select>
+    <select id="getDeptIdByEntIdList" resultType="com.swd.ljdw.user.entity.po.Department">
+        select dept_id,
+               ent_id,
+               dept_name,
+               parent_id,
+               dept_level,
+               parent_link,
+               sub_alarm,
+               create_time,
+               update_time
+        from t_department
+        where ent_id in (
+            <foreach collection="list" separator="," item="entId">
+                #{entId}
+            </foreach>
+            )
+    </select>
+</mapper>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.location.mapper.loc.PositionTotalArchiveDao">
+
+	<!-- 可根据自己的需求，是否要使用 -->
+    <sql id="Base_Column_List">carId, imei, mileages, speeds, stops, createTime, updateTime </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.location.entity.po.PositionTotalArchive">
+        insert into tPositionTotalArchive(carId, imei, mileages, speeds, stops, createTime, updateTime)
+        values (#{carId}, #{imei}, #{mileages}, #{speeds}, #{stops}, #{createTime}, #{updateTime})
+    </insert>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchive">
+        select  <include refid="Base_Column_List" /> from tPositionTotalArchive
+        where carId = #{carId}
+        order by createTime desc limit 1
+    </select>
+
+    <select id="selectByIds" parameterType="java.lang.Long" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchive">
+        select main.carId,
+            main.imei,
+            main.mileages,
+            main.speeds,
+            main.stops,
+            main.createTime,
+            main.updateTime,
+            main.id
+        from tPositionTotalArchive as main
+        join (select max(id) as id,carId
+                from tPositionTotalArchive
+                where carId in
+                <foreach item="carId" collection="list" open="(" separator="," close=")">
+                    #{carId}
+                </foreach>
+                group by carId) as temp on temp.id = main.id
+    </select>
+
+    <select id="getList" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchive" parameterType="map">
+        select <include refid="Base_Column_List" /> from tPositionTotalArchive
+        <where>
+            <if test="carId != null">and carId = #{carId}</if>
+        </where>
+        order by carId
+        limit #{offset},${pageSize}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tPositionTotalArchive
+        <where>
+            <if test="carId != null">and carId = #{carId}</if>
+        </where>
+    </select>
+
+ <!--
+   <delete id="deleteById" parameterType="Long">
+        delete from tPositionTotalArchive where carId = #{carId}
+  </delete>
+-->
+    <delete id="removeByIds">
+        delete from tPositionTotalArchive where carId in
+        <foreach item="carId" collection="array" open="(" separator="," close=")">
+          #{carId}
+        </foreach>
+    </delete>
+
+    <delete id="deleteByImei">
+        delete from tPositionTotalArchive where imei = #{imei}
+    </delete>
+    <delete id="delByImeiList">
+        delete from tPositionTotalArchive
+        where imei in (
+            <foreach collection="imeiList" item="imei" separator=",">
+                #{imei}
+            </foreach>
+        )
+    </delete>
+    <delete id="delByImeiStr">
+        delete from tPositionTotalArchive
+        where imei in (${imeiStr})
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.location.entity.po.PositionTotalArchive">
+        update tPositionTotalArchive
+        <set>
+           <if test="mileages != null">mileages = #{mileages},</if>
+           <if test="speeds != null">speeds = #{speeds},</if>
+           <if test="stops != null">stops = #{stops},</if>
+           <if test="updateTime != null">updateTime = #{updateTime},</if>
+        </set>
+        where carId = #{carId}
+    </update>
+
+    <select id="selectByImei" parameterType="java.lang.String" resultType="com.swd.ljdw.location.entity.po.PositionTotalArchive">
+        select <include refid="Base_Column_List" /> from tPositionTotalArchive
+        where imei = #{imei}
+        order by createTime desc limit 1
+    </select>
+
+    <select id="getMonthlyArchiveSummary"
+            resultType="com.swd.ljdw.location.entity.dto.position.PositionTotalArchiveDateDTO">
+        SELECT
+            DATE_FORMAT(DATE_SUB(createTime, INTERVAL 1 DAY), '%Y-%m-%d') AS date,
+        SUM(mileages) AS totalMileage
+        FROM tPositionTotalArchive
+        WHERE DATE_FORMAT(DATE_SUB(createTime, INTERVAL 1 DAY), '%Y-%m') = #{month}
+        AND imei IN
+        <foreach item="imei" collection="imeis" open="(" separator="," close=")">
+            #{imei}
+        </foreach>
+        GROUP BY DATE_FORMAT(DATE_SUB(createTime, INTERVAL 1 DAY), '%Y-%m-%d')
+    </select>
+
+</mapper>

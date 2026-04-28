@@ -1,0 +1,181 @@
+netty:
+  protocols:
+    # 808协议 imei为8617前缀
+    - protocol-name: JT794_8617
+      base-protocol-type: TCP
+      port: 38617
+      init-class: com.swd.ljdw.protocol.protoJT794To8617.server.ServerJT794To8617ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoJT794To8617.service.MsgProcessServiceImpl
+    # BSJS40协议 imei为19101前缀
+    - protocol-name: BSJS40-1910
+      base-protocol-type: UDP
+      port: 38820
+      init-class: com.swd.ljdw.protocol.protoBSJS401910.server.ServerBSJS401910UDPHandler
+      msg-process-service-class: com.swd.ljdw.protocol.protoBSJS401910.service.MsgProcessServiceImpl
+    # 808协议 imei为863前缀
+    - protocol-name: JT794
+      base-protocol-type: TCP
+      port: 38888
+      init-class: com.swd.ljdw.protocol.protoJT794.server.ServerJT794ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoJT794.service.MsgProcessServiceImpl
+    # 谷米协议
+    - protocol-name: GM03
+      base-protocol-type: TCP
+      port: 38889
+      init-class: com.swd.ljdw.protocol.protoGM03.server.ServerGM03ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoGM03.service.MsgProcessServiceImpl
+    # 博实结无线协议
+    - protocol-name: BSJS05
+      base-protocol-type: UDP
+      port: 38890
+      init-class: com.swd.ljdw.protocol.protoBSJS05.server.ServerBSJS05UDPHandler
+      msg-process-service-class: com.swd.ljdw.protocol.protoBSJS05.service.MsgProcessServiceImpl
+    # 博实结V3协议
+    - protocol-name: BSJS15
+      base-protocol-type: TCP
+      port: 38891
+      init-class: com.swd.ljdw.protocol.protoBSJS15.server.ServerBSJS15ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoBSJS15.service.MsgProcessServiceImpl
+    # 谷米GT06协议
+    - protocol-name: GT06
+      base-protocol-type: TCP
+      port: 38892
+      init-class: com.swd.ljdw.protocol.protoGT06.server.ServerGT06ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoGT06.service.MsgProcessServiceImpl
+    # 世纪畅行协议（基于TCP）
+    - protocol-name: S288_TCP
+      base-protocol-type: TCP
+      port: 38893
+      init-class: com.swd.ljdw.protocol.protoS288.server.ServerS288ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoS288.service.MsgProcessServiceImpl
+    # 世纪畅行协议（基于UDP）
+    - protocol-name: S288_UDP
+      base-protocol-type: UDP
+      port: 38893
+      init-class: com.swd.ljdw.protocol.protoS288.server.ServerS288UDPHandler
+      msg-process-service-class: com.swd.ljdw.protocol.protoS288.service.MsgProcessServiceImpl
+    # 天琴协议
+    - protocol-name: TK
+      base-protocol-type: TCP
+      port: 38894
+      init-class: com.swd.ljdw.protocol.protoTK.server.ServerTKChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoTK.service.MsgProcessServiceImpl
+    # 康凯斯（旧处理方式）
+    - protocol-name: KKS
+      base-protocol-type: TCP
+      port: 38895
+      init-class: com.swd.ljdw.protocol.protoKKS.server.ServerKKSChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoKKS.service.MsgProcessServiceImpl
+    # LK
+    - protocol-name: LK
+      base-protocol-type: TCP
+      port: 38896
+      init-class: com.swd.ljdw.protocol.protoLK.server.ServerLKChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoLK.service.MsgProcessServiceImpl
+    # 谷米GT06大文件传输协议
+    - protocol-name: GT06File
+      base-protocol-type: TCP
+      port: 38897
+      init-class: com.swd.ljdw.protocol.protoFileGT06.server.ServerFileGT06ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoFileGT06.service.MsgProcessServiceImpl
+    # S100
+    - protocol-name: S100
+      base-protocol-type: TCP
+      port: 38898
+      init-class: com.swd.ljdw.protocol.protoS100.server.ServerS100ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoS100.service.MsgProcessServiceImpl
+    # C26
+    - protocol-name: C26
+      base-protocol-type: TCP
+      port: 38899
+      init-class: com.swd.ljdw.protocol.protoC26.server.ServerC26ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoC26.service.MsgProcessServiceImpl
+    # 808协议 imei为86877前缀
+    - protocol-name: JT794_8687
+      base-protocol-type: TCP
+      port: 38900
+      init-class: com.swd.ljdw.protocol.protoJT794To8687.server.ServerJT794To8687ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoJT794To8687.service.MsgProcessServiceImpl
+    # TK102
+    - protocol-name: TK102
+      base-protocol-type: TCP
+      port: 38901
+      init-class: com.swd.ljdw.protocol.protoTK102.server.ServerTK102ChannelInitializer
+    # 奇果物联
+    - protocol-name: QG
+      base-protocol-type: TCP
+      port: 38902
+      init-class: com.swd.ljdw.protocol.protoQG.server.ServerQGChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoQG.service.MsgProcessServiceImpl
+    # 谷米 GT02
+    - protocol-name: GT02
+      base-protocol-type: TCP
+      port: 38903
+      init-class: com.swd.ljdw.protocol.protoGT02.server.ServerGT02ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoGT02.server.MsgProcessServiceImpl
+    # 康凯斯（新处理方式）
+    - protocol-name: Concox
+      base-protocol-type: TCP
+      port: 38904
+      init-class: com.swd.ljdw.protocol.protoConcox.server.ServerConcoxChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoConcox.service.MsgProcessServiceImpl
+    # Suntech
+    - protocol-name: Suntech
+      base-protocol-type: TCP
+      port: 38905
+      init-class: com.swd.ljdw.protocol.protoSuntech.server.ServerSuntechTcpChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoSuntech.service.MsgProcessServiceImpl
+    # ST906
+    - protocol-name: ST906
+      base-protocol-type: TCP
+      port: 38906
+      init-class: com.swd.ljdw.protocol.protoST906.server.ServerST906ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoST906.service.MsgProcessServiceImpl
+    # JT808_OBD2
+    - protocol-name: JT808_OBD2
+      base-protocol-type: TCP
+      port: 38907
+      init-class: com.swd.ljdw.protocol.protoJT808OBD2.server.ServerJT808OBD2ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoJT808OBD2.server.MsgProcessServiceImpl
+    # BSJS40
+    - protocol-name: BSJS40
+      base-protocol-type: UDP
+      port: 38908
+      init-class: com.swd.ljdw.protocol.protoBSJS40.server.ServerBSJS40UDPHandler
+      msg-process-service-class: com.swd.ljdw.protocol.protoBSJS40.service.MsgProcessServiceImpl
+    # Teltonika
+    - protocol-name: Teltonika
+      base-protocol-type: TCP
+      port: 38909
+      init-class: com.swd.ljdw.protocol.protoTeltonika.server.ServerTeltonikaChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoTeltonika.service.MsgProcessServiceImpl
+    # HC11
+    - protocol-name: HC11
+      base-protocol-type: TCP
+      port: 38910
+      init-class: com.swd.ljdw.protocol.protoHC11.server.ServerHc11ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoHC11.server.MsgProcessServiceImpl
+    # CoBan
+    - protocol-name: CoBan
+      base-protocol-type: TCP
+      port: 38911
+      init-class: com.swd.ljdw.protocol.protoCoBan.server.ServerCoBanChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoConcox.service.MsgProcessServiceImpl
+    # GB 32960
+    - protocol-name: GB32960
+      base-protocol-type: TCP
+      port: 38913
+      init-class: com.swd.ljdw.protocol.protoGB32960.server.ServerGB32960ChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoGB32960.service.MsgProcessServiceImpl
+    # 天启卫星
+    - protocol-name: Tianqi
+      base-protocol-type: TCP
+      port: 38914
+      init-class: com.swd.ljdw.protocol.protoTianqi.server.ServerTianqiChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoTianqi.service.MsgProcessServiceImpl
+    # 铱星卫星
+    - protocol-name: Iridium
+      base-protocol-type: TCP
+      port: 38915
+      init-class: com.swd.ljdw.protocol.protoIridium.server.ServerIridiumChannelInitializer
+      msg-process-service-class: com.swd.ljdw.protocol.protoIridium.service.MsgProcessServiceImpl

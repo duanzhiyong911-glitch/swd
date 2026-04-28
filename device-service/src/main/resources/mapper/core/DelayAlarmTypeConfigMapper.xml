@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.DelayAlarmTypeConfigMapper">
+
+    <!-- 获取所有启用的告警类型ID -->
+    <select id="selectDistinctAlarmIds" resultType="java.lang.Integer">
+        SELECT DISTINCT alarm_id
+        FROM delay_alarm_type_config
+        where is_open = 1
+        ORDER BY alarm_id
+    </select>
+
+    <!-- 获取指定告警类型启用的设备型号列表 -->
+    <select id="selectEnabledTypes" resultType="java.lang.Integer">
+        SELECT DISTINCT type
+        FROM delay_alarm_type_config
+        <where>
+            <if test="alarmId != null">
+                alarm_id = #{alarmId}
+            </if>
+        </where>
+        AND is_open = 1
+        ORDER BY type
+    </select>
+
+    <!-- 根据告警ID和型号查询配置 -->
+    <select id="selectByAlarmIdAndType" resultType="com.swd.ljdw.device.entity.pojo.delayAlarm.DelayAlarmTypeConfig">
+        SELECT id, type, alarm_id
+        FROM delay_alarm_type_config
+        WHERE alarm_id = #{alarmId} AND type = #{type}
+        LIMIT 1
+    </select>
+
+</mapper>

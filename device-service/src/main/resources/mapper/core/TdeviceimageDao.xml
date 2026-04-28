@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.TdeviceimageDao">
+
+    <resultMap type="com.swd.ljdw.device.entity.pojo.Tdeviceimage" id="TdeviceimageMap">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="deviceId" column="device_id" jdbcType="INTEGER"/>
+        <result property="imageId" column="image_id" jdbcType="VARCHAR"/>
+        <result property="imageType" column="image_type" jdbcType="INTEGER"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!--查询单个-->
+    <select id="queryById" resultMap="TdeviceimageMap">
+        select
+          id, device_id, image_id, image_type, update_time, create_time
+        from tdeviceimage
+        where id = #{id} and deleted = 0
+    </select>
+
+    <select id="queryByDeviceId" resultType="com.swd.ljdw.device.entity.pojo.Tdeviceimage">
+        select
+            id, device_id, image_id, image_type, update_time, create_time
+        from tdeviceimage
+        where device_id = #{deviceId} and image_type = #{type} and deleted = 0
+    </select>
+    <select id="queryByDeviceIdList" resultType="com.swd.ljdw.device.entity.pojo.Tdeviceimage">
+        select
+        id, device_id, image_id, image_type, update_time, create_time
+        from tdeviceimage
+        <where>
+            deleted = 0
+            <if test="deviceIdList != null and deviceIdList.size() > 0">
+                and device_id in
+                <foreach collection="deviceIdList" item="deviceId" open="(" close=")" separator=",">
+                    #{deviceId}
+                </foreach>
+            </if>
+            <if test="type != null">
+                and image_type = #{type}
+            </if>
+        </where>
+    </select>
+
+    <!--新增所有列-->
+    <insert id="insert" keyProperty="id" useGeneratedKeys="true">
+        insert into tdeviceimage(id, device_id, image_id, image_type, update_time, create_time, deleted)
+        values (#{id} ,#{deviceId}, #{imageId}, #{imageType}, #{updateTime}, #{createTime}, #{deleted})
+    </insert>
+
+    <!--通过主键修改数据-->
+    <update id="update">
+        update tdeviceimage
+        <set>
+            <if test="deviceId != null">
+                device_id = #{deviceId},
+            </if>
+            <if test="imageId != null and imageId != ''">
+                image_id = #{imageId},
+            </if>
+            <if test="imageType != null">
+                image_type = #{imageType},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+            <if test="deleted != null">
+                deleted = #{deleted}
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--通过主键删除-->
+    <delete id="deleteById">
+        update tdeviceimage set deleted = 1 where id = #{id}
+    </delete>
+
+</mapper>
+

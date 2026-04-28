@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.user.mapper.core.UserImageDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		fkIdType,fkId,updateTime,imageId
+	</sql>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.user.entity.pojo.UserImage">
+		insert into tUserImage(fkIdType,fkId,updateTime,imageId)
+		values (#{fkIdType},#{fkId},#{updateTime},#{imageId})
+	</insert>
+
+	<!-- 处理 -->
+	<update id="edit" parameterType="com.swd.ljdw.user.entity.pojo.UserImage">
+		update tUserImage set imageId=#{imageId},updateTime=#{updateTime} where fkIdType=#{fkIdType} and fkId=#{fkId}
+	</update>
+
+	<!-- 根据用户查询 -->
+	<select id="getByTypeAndId" parameterType="map" resultType="com.swd.ljdw.user.entity.pojo.UserImage">
+		select <include refid="Base_Column_List" /> from tUserImage where fkIdType=#{fkIdType} and fkId=#{fkId}
+	</select>
+
+	<select id="getUserImageIdRandom" resultType="java.lang.String">
+		select imageId from tUserImage
+		where fkIdType = 3
+		limit #{limitSize}
+	</select>
+	
+</mapper>

@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.SaasOrderMapper">
+    <select id="getSaasOrderListPage" parameterType="com.swd.ljdw.function.pack.entity.dto.order.SaasOrderListQueryDTO" resultType="com.swd.ljdw.function.pack.entity.vo.order.SaasOrderListVO">
+        select
+        o.order_id as orderId,
+        o.bus_trade_no as busTradeNo,
+        o.pay_user_id as payUserId,
+        o.pay_user_name as payUserName,
+        o.pay_parent_id as payParentId,
+        o.pay_parent_name as payParentName,
+        o.operate_type as operateType,
+        o.amount as orderAmount,
+        o.status as orderStatus,
+        o.create_time as createTime,
+        o.target_ent_id as targetEntId,
+        o.target_ent_name as targetEntName,
+        p.type as payType,
+        p.trade_no as tradeNo,
+        ovl.lifetime
+        from t_saas_order o
+            left join t_saas_payment p on o.pay_id = p.pay_id
+            left join t_saas_order_version_log ovl on o.order_version_log_id = ovl.id
+        <where>
+            <if test="queryDTO.busTradeNo != null and queryDTO.busTradeNo != ''">
+                and o.bus_trade_no like CONCAT('%', #{queryDTO.busTradeNo} ,'%')
+            </if>
+            <if test="queryDTO.entId != null">
+                and o.pay_user_id = #{queryDTO.entId}
+            </if>
+            <if test="queryDTO.operateType != null">
+                and o.operate_type = #{queryDTO.operateType}
+            </if>
+            <if test="queryDTO.status != null">
+                and o.status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.startTime != null and queryDTO.endTime != null">
+                and o.create_time between #{queryDTO.startTime} and #{queryDTO.endTime}
+            </if>
+            <if test="queryDTO.tradeNo != null and queryDTO.tradeNo != ''">
+                and p.trade_no = #{queryDTO.tradeNo}
+            </if>
+            <if test="queryDTO.payType != null">
+                and p.type = #{queryDTO.payType}
+            </if>
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <select id="getSaasOrderList" resultType="com.swd.ljdw.function.pack.entity.vo.order.SaasOrderListVO">
+        select
+        o.order_id as orderId,
+        o.bus_trade_no as busTradeNo,
+        o.pay_user_id as payUserId,
+        o.pay_user_name as payUserName,
+        o.pay_parent_id as payParentId,
+        o.pay_parent_name as payParentName,
+        o.operate_type as operateType,
+        o.amount as orderAmount,
+        o.status as orderStatus,
+        o.create_time as createTime,
+        p.type as payType,
+        p.trade_no as tradeNo,
+        ovl.lifetime
+        from t_saas_order o
+        left join t_saas_payment p on o.pay_id = p.pay_id
+        left join t_saas_order_version_log ovl on o.order_version_log_id = ovl.id
+        <where>
+            <if test="queryDTO.busTradeNo != null and queryDTO.busTradeNo != ''">
+                and o.bus_trade_no like CONCAT('%', #{queryDTO.busTradeNo} ,'%')
+            </if>
+            <if test="queryDTO.entId != null">
+                and o.pay_user_id = #{queryDTO.entId}
+            </if>
+            <if test="queryDTO.operateType != null">
+                and o.operate_type = #{queryDTO.operateType}
+            </if>
+            <if test="queryDTO.status != null">
+                and o.status = #{queryDTO.status}
+            </if>
+            <if test="queryDTO.startTime != null and queryDTO.endTime != null">
+                and o.create_time between #{queryDTO.startTime} and #{queryDTO.endTime}
+            </if>
+            <if test="queryDTO.tradeNo != null and queryDTO.tradeNo != ''">
+                and p.trade_no = #{queryDTO.tradeNo}
+            </if>
+            <if test="queryDTO.payType != null">
+                and p.type = #{queryDTO.payType}
+            </if>
+        </where>
+        order by o.create_time desc
+    </select>
+
+    <select id="getOrderDetail" resultType="com.swd.ljdw.function.pack.entity.vo.order.SaasOrderDetailVO">
+        select
+            o.order_id as orderId,
+            o.bus_trade_no as busTradeNo,
+            o.car_batch_id as carBatchId,
+            o.pay_user_name as payUserName,
+            o.pay_parent_id as payUserBelongEntId,
+            o.pay_parent_name as payUserBelongEntName,
+            o.operate_type as operateType,
+            o.amount as orderAmount,
+            o.status as orderStatus,
+            o.create_time as createTime,
+            o.remark as remark,
+            p.pay_id as payId,
+            p.type as payType,
+            p.trade_no as tradeNo,
+            p.pay_time as payTime,
+            ovl.version_id as versionId,
+            ovl.version_name as versionName,
+            ovl.period_id as periodId,
+            ovl.lifetime,
+            ovl.start_time as startTime,
+            ovl.end_time as endTime
+        from t_saas_order o
+            left join t_saas_payment p on o.pay_id = p.pay_id
+            left join t_saas_order_version_log ovl on o.order_version_log_id = ovl.id
+        <where>
+            <if test="orderId != null">
+                AND order_id = #{orderId}
+            </if>
+            <if test="busTradeNo != null">
+                AND bus_trade_no = #{busTradeNo}
+            </if>
+        </where>
+    </select>
+
+    <select id="getRenewalImeiList" resultType="java.lang.String">
+        select car_batch.imei
+        from t_saas_order as `order`
+                 inner join t_saas_order_car_batch as car_batch on `order`.car_batch_id = car_batch.car_batch_id
+        where `order`.status = 1
+          and `order`.operate_type in (2, 3)
+    </select>
+
+
+    <select id="getOrder" resultType="com.swd.ljdw.api.pojo.function.pack.RemoteSaasOrderResDto">
+        select order_id,
+               bus_trade_no,
+               pay_id,
+               pay_type,
+               car_batch_id,
+               pay_user_id,
+               pay_user_name,
+               pay_parent_id,
+               pay_parent_name,
+               pay_object,
+               order_version_log_id,
+               version_id,
+               version_name,
+               amount,
+               status,
+               is_ship,
+               is_Reship,
+               operate_type,
+               create_time,
+               update_time
+        from t_saas_order
+        where car_batch_id = #{batchId}
+              and operate_type in (
+                  <foreach collection="operateTypeList" item="operateType" separator=",">
+                      #{operateType}
+                  </foreach>
+            )
+    </select>
+
+    <select id="getOrderListByOrderIds" resultType="com.swd.ljdw.api.pojo.function.pack.RemoteSaasOrderResDto">
+        select order_id, pay_type, bus_trade_no, pay_user_name, pay_parent_id,pay_parent_name,amount
+        from t_saas_order
+        where order_id in
+        <foreach collection="orderIdList" item="orderId" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </select>
+    <select id="getOrderByBusTradeNo" resultType="com.swd.ljdw.api.pojo.function.pack.RemoteSaasOrderResDto">
+        select order_id, pay_type, bus_trade_no, pay_user_name, pay_parent_id,pay_parent_name,amount
+        from t_saas_order
+        where bus_trade_no = #{busTradeNo}
+    </select>
+    <select id="getListByBusTradeNoList" resultType="com.swd.ljdw.function.pack.entity.po.SaasOrder">
+        select * from t_saas_order
+        where bus_trade_no in
+        <foreach collection="busTradeNoList" item="busTradeNo" open="(" close=")" separator=",">
+            #{busTradeNo}
+        </foreach>
+    </select>
+    <select id="getRenewalSaleArchiveList"
+            resultType="com.swd.ljdw.api.pojo.function.pack.RemoteRenewalCountForSaleArchive">
+        select count(*) as renewCount, tcar_join.entId as objectId
+        from t_saas_order as `order`
+                 inner join t_saas_order_car_batch as car_batch on `order`.car_batch_id = car_batch.car_batch_id
+                 inner join tcar_join on tcar_join.imei = car_batch.imei
+        where `order`.status = 1
+          and `order`.operate_type in (2, 3)
+          and `order`.create_time between #{beginOfMonth} and #{endOfDate}
+        group by tcar_join.entId
+        order by null
+    </select>
+     <select id="summaryOrderDeviceByRange" resultType="java.lang.String">
+        select distinct tso.imei
+        from t_saas_order ts
+        left join t_saas_order_car_batch tso on ts.car_batch_id = tso.car_batch_id
+        where ts.status = 1
+          and ts.operate_type =2
+          and ts.create_time between #{beginTime} and #{endTime}
+    </select>
+
+    
+    <select id="summaryOrderDeviceByRangeWithGroupByEntIds"
+            resultType="com.swd.ljdw.function.pack.entity.vo.order.SummaryOrderDeviceVo">
+        select distinct tcj.entId as entId, tso.imei as imei
+        from t_saas_order ts
+        inner join t_saas_order_car_batch tso on ts.car_batch_id = tso.car_batch_id
+        inner join tcar_join tcj on tcj.imei = tso.imei
+        and tcj.entId in
+        <foreach collection="entIds" item="entId" open="(" close=")" separator=",">
+            #{entId}
+        </foreach>
+        where ts.status = 1
+        and ts.operate_type = 2
+        and ts.create_time between #{beginTime} and #{endTime}
+        ORDER BY tcj.entId
+    </select>
+</mapper>

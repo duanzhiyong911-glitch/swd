@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.AisimApiMapper">
+
+    <update id="replaceInto">
+        replace into t_aisim_api(employeeId, entId, appId, apiKey)
+                values(#{employeeId}, #{entId}, #{appId}, #{apiKey})
+    </update>
+
+    <select id="getAisimApiEntIdList" resultType="java.lang.Long">
+        select distinct entId
+        from t_aisim_api
+    </select>
+    <select id="getByEntId" resultType="com.swd.ljdw.alarm.entity.po.AisimApi">
+        select employeeId, entId, appId, apiKey
+        from t_aisim_api
+        where entId = #{entId}
+    </select>
+</mapper>

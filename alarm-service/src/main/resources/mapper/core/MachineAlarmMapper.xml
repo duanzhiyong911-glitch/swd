@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.MachineAlarmMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		carId,alarmType,speed,dir,pointType,lon,lat,remark,date_format(alarmTime,'%Y-%m-%d %H:%i:%s')  as alarmTime,date_format(pointTime,'%Y-%m-%d %H:%i:%s') as pointTime, attachmentBatchId
+	</sql>
+
+	<update id="updateExperienceAccountPathPlanAlarm">
+		update tmachinealarm
+		set alarmTime = TIMESTAMPADD(SECOND, FLOOR(RAND() * 45 * 24 * 60 * 60), #{time}),
+		    pointTime = alarmTime
+		where carId in
+		<foreach collection="carIds" item="item" open="(" close=")" separator=",">
+			#{item}
+		</foreach>
+		and alarmType = 73
+	</update>
+
+	<select id="getByCarIdAndTime" resultType="com.swd.ljdw.alarm.entity.po.MachineAlarm">
+		SELECT * FROM tmachinealarm
+		WHERE carId = #{carId}
+		  AND alarmTime BETWEEN #{startTime} AND #{endTime}
+	</select>
+
+	<!-- 获取单车的报警数量 -->
+	<select id="getAlarmCountByCarIds" resultType="Integer" parameterType="map">
+		select COUNT(*) from tMachineAlarm  where carId in(${carIds})
+		<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+	</select>
+
+	<sql id="getEventListSql">
+		select carId,alarmType,alarmTime,pointTime,speed,dir,pointType,lon,lat,remark,staTime,attachmentBatchId,status
+		from tmachinealarm where status = 0
+		<if test="params.carIdList != null and params.carIdList.size() > 0">
+			and carId in
+			<foreach collection="params.carIdList" item="carId" open="(" separator="," close=")">
+				#{carId}
+			</foreach>
+		</if>
+		<if test="params.alarmTypeList != null and params.alarmTypeList.size() > 0">
+			and alarmType in
+			<foreach collection="params.alarmTypeList" item="alarmType" open="(" separator="," close=")">
+				#{alarmType}
+			</foreach>
+		</if>
+		<if test="params.startTime != null and params.endTime != null">
+			and alarmTime between #{params.startTime} and #{params.endTime}
+		</if>
+
+<!--	这个太慢了，走错索引，在内存中做	order by alarmTime desc-->
+		order by alarmTime desc
+	</sql>
+	
+	<sql id="getEventListJoin">
+		select m.carId,m.alarmType,m.alarmTime,m.pointTime,m.speed,m.dir,m.pointType,m.lon,m.lat,m.remark,m.staTime,m.attachmentBatchId,m.status
+		from tmachinealarm m
+		join tcar_join c on m.carId = c.carId
+		join t_enterprise_join e on c.entId = e.ent_id
+		where m.status = 0
+		and c.customExpireTime >= #{params.utcZero}
+		<if test="params.subFlag != null and params.subFlag == true">
+			and e.parent_link like concat(#{params.parentLink},'%')
+		</if>
+		<if test="params.subFlag == null or params.subFlag == false">
+			and c.entId = #{params.entId}
+		</if>
+		<if test="params.versionIds != null">
+			and c.version_id in
+			<foreach collection="params.versionIds" item="versionId" open="(" separator="," close=")">
+				#{versionId}
+			</foreach>
+		</if>
+		<if test="params.startTime != null and params.startTime != '' and params.endTime != null and params.endTime != ''">
+			<![CDATA[
+			and alarmTime>=#{params.startTime} and alarmTime <=#{params.endTime}
+			]]>
+		</if>
+		<if test="params.alarmTypeList != null">
+			and alarmType in
+			<foreach collection="params.alarmTypeList" item="alarmType" open="(" separator="," close=")">
+				#{alarmType}
+			</foreach>
+		</if>
+	</sql>
+
+	<select id="getEventListTotal" resultType="Integer" parameterType="com.swd.ljdw.api.pojo.alarm.GetEventListPageDto">
+		select COUNT(*) from tmachinealarm where status = 0
+		<if test="params.carIdList != null">
+			and carId in
+			<foreach collection="params.carIdList" item="carId" open="(" separator="," close=")">
+				#{carId}
+			</foreach>
+		</if>
+<!--		<if test="params.alarmType != null and params.alarmType != ''">-->
+<!--			and alarmType in (${params.alarmType})-->
+<!--		</if>-->
+		<if test="params.alarmTypeList != null">
+			and alarmType in
+			<foreach collection="params.alarmTypeList" item="alarmType" open="(" separator="," close=")">
+				#{alarmType}
+			</foreach>
+		</if>
+		<if test="params.startTime != null and params.startTime != '' and params.endTime != null and params.endTime != ''">
+			<![CDATA[
+			and alarmTime>=#{params.startTime} and alarmTime <=#{params.endTime}
+			]]>
+		</if>
+		order by alarmTime desc
+	</select>
+	<select id="getEventListTotalJoin" resultType="java.lang.Integer">
+		select COUNT(*) from tmachinealarm m
+		join tcar_join c on m.carId = c.carId
+		join t_enterprise_join e on c.entId = e.ent_id
+		where m.status = 0
+		and c.customExpireTime >= #{params.utcZero}
+		<if test="params.subFlag != null and params.subFlag == true">
+			and e.parent_link like concat(#{params.parentLink},'%')
+		</if>
+		<if test="params.subFlag == null or params.subFlag == false">
+			and c.entId = #{params.entId}
+		</if>
+		<if test="params.versionIds != null">
+			and c.version_id in
+			<foreach collection="params.versionIds" item="versionId" open="(" separator="," close=")">
+				#{versionId}
+			</foreach>
+		</if>
+		<if test="params.startTime != null and params.startTime != '' and params.endTime != null and params.endTime != ''">
+			<![CDATA[
+			and alarmTime>=#{params.startTime} and alarmTime <=#{params.endTime}
+			]]>
+		</if>
+		<if test="params.alarmTypeList != null">
+			and alarmType in
+			<foreach collection="params.alarmTypeList" item="alarmType" open="(" separator="," close=")">
+				#{alarmType}
+			</foreach>
+		</if>
+	</select>
+
+
+	<select id="getEventListPage" resultType="com.swd.ljdw.api.pojo.alarm.MachineAlarmVo">
+		<include refid="getEventListSql" />
+		limit #{params.offset},#{params.pageSize}
+	</select>
+
+	<select id="getEventList" resultType="com.swd.ljdw.api.pojo.alarm.MachineAlarmVo">
+		<include refid="getEventListSql" />
+	</select>
+
+	<select id="getEventListPageJoin" resultType="com.swd.ljdw.api.pojo.alarm.MachineAlarmVo">
+		<include refid="getEventListJoin" />
+		order by m.alarmTime desc
+		limit #{params.offset},#{params.pageSize}
+	</select>
+
+	<select id="getEventListExJoin" resultType="com.swd.ljdw.api.pojo.alarm.MachineAlarmVo">
+		<include refid="getEventListJoin" />
+	</select>
+
+
+	<!-- 查询所有 -->
+	<select id="queryAll" resultType="com.swd.ljdw.alarm.entity.po.MachineAlarm" parameterType="map">
+		select <include refid="Base_Column_List" /> from tMachineAlarm where carId in (${carIds})
+		<if test="alarmTypes != null">and alarmType in(${alarmTypes})</if>
+		<![CDATA[
+		and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+		order by pointTime desc
+	</select>
+
+	<!-- 查询 -->
+	<select id="queryPage" resultType="com.swd.ljdw.alarm.entity.po.MachineAlarm">
+		select <include refid="Base_Column_List" /> from tMachineAlarm where carId in (${params.carIds})
+		<if test="params.alarmTypes != null and params.alarmTypes !='' ">and alarmType in (${params.alarmTypes})</if>
+		<![CDATA[
+		and alarmTime>=#{params.startTime} and alarmTime <=#{params.endTime}
+		]]>
+		order by pointTime desc
+	</select>
+
+	<!-- 设备按天统计 -->
+	<select id="staByDay" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmDayStaVo" parameterType="map">
+		select alarmTime as day ,alarmType,COUNT(*) as alarmCount from
+			(
+			select DATE_FORMAT(DATE_ADD(alarmTime, interval #{timeZoneSecond} second),'%e') as alarmTime,alarmType from tMachineAlarm where carId=#{carId}
+			<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+			]]>
+		) as t group by alarmTime ,alarmType
+	</select>
+
+	<select id="findMachineAlarmByUserView" resultType="com.swd.ljdw.api.pojo.alarm.AlarmCountVo" parameterType="map">
+		select alarmType,COUNT(*) as alarmCount from
+			(
+				select tm.alarmType as alarmType
+		           from tMachineAlarm tm
+		           left join tcar_join tc  on tm.carId = tc.carId
+		         where tc.entId = #{entId} and tm.alarmType in (${alarmTypes})
+				<![CDATA[
+					and tm.alarmTime>=#{startTime} and tm.alarmTime <=#{endTime}
+				]]>
+		) as t group by alarmType
+	</select>
+
+	<!-- 设备分组统计 -->
+	<select id="staByCar" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarStaVo" parameterType="map">
+		select m.carId, m.alarmType, COUNT(*) as alarmCount
+		from tMachineAlarm m join tcar_join c on c.carId = m.carId
+		where
+		<![CDATA[
+		m.alarmTime >= #{startTime} and m.alarmTime <= #{endTime}
+		]]>
+		<if test="carId != null">
+			and m.carId = ${carId}
+		</if>
+		<if test="entId != null">
+			and c.entId = ${entId}
+		</if>
+		<if test="alarmTypes != null and alarmTypes !='' ">
+			and m.alarmType in (${alarmTypes})
+		</if>
+		<if test="carIds != null">
+			and m.carId in
+			<foreach collection="carIds" item="carId" open="(" separator="," close=")">
+				#{carId}
+			</foreach>
+		</if>
+		group by m.carId, m.alarmType
+	</select>
+
+	<!--按报警类型 统计-->
+	<select id="staByAlaramType" resultType="com.swd.ljdw.api.pojo.alarm.AlarmCountVo" parameterType="map">
+		select alarmType, count(*) as alarmCount from tMachineAlarm
+		<where>
+			<if test="carIds != null">carId in(${carIds})</if>
+			<if test="startTime != null"><![CDATA[ and alarmTime >= #{startTime} ]]></if>
+			<if test="endTime != null"><![CDATA[ and alarmTime <= #{endTime} ]]></if>
+		</where>
+		group by alarmType
+	</select>
+
+	<select id="staBySubFlagAndAlaramType" resultType="com.swd.ljdw.api.pojo.alarm.AlarmCountVo" parameterType="map">
+		select tm.alarmType, count(*) as alarmCount from  t_enterprise_join te
+		left join tcar_join tc on te.ent_id = tc.entId
+		left join tMachineAlarm tm on tc.carId = tm.carId
+		<where>
+			<if test="objType == 1">
+				<if test="subFlag != null and subFlag == 1">
+					and te.parent_link like concat(#{parentLink},'%')
+				</if>
+				<if test="subFlag == null or subFlag == 0">
+					and te.ent_id = #{objId}
+				</if>
+			</if>
+			<if test="objType == 3">
+				tc.carId = #{objId}
+			</if>
+			<if test="startTime != null"><![CDATA[ and tm.alarmTime >= #{startTime} ]]></if>
+			<if test="endTime != null"><![CDATA[ and tm.alarmTime <= #{endTime} ]]></if>
+		</where>
+		group by tm.alarmType
+	</select>
+
+
+	<!--获取报警排行-->
+	<select id="getAlarmCountRank" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarCountVo" parameterType="map">
+		select  carId, count(*) as alarmCount from tMachineAlarm where carId in(${carIds})
+		<if test="startTime != null"><![CDATA[ and alarmTime >= #{startTime} ]]></if>
+		<if test="endTime != null"><![CDATA[ and alarmTime <= #{endTime} ]]></if>
+		group by carId
+		order by alarmCount desc
+		limit ${rank}
+	</select>
+
+	<!-- 报警数量————设备按天统计 时间要控制在一个月内 -->
+	<select id="staAlarmCountByDay" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmDayStaVo" parameterType="map">
+		select staTime as day,count(*) as alarmCount from (
+			select  date_format(DATE_ADD(staTime,interval #{timeZoneSecond} second ),'%Y-%m-%d') as staTime
+			from tMachineAlarm where carId in(${carIds})
+			<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+			]]>
+		) t group by staTime
+	</select>
+
+<!--	<select id="staDrivingByUser" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarStaVo">-->
+<!--		select alarmType,COUNT(*) as alarmCount from tMachineAlarm-->
+<!--		where alarmType in (70,71,72)-->
+<!--		<if test="inLists != null">-->
+<!--			and-->
+<!--			<foreach item="inList" collection="inLists" open="(" separator="or" close=")">-->
+<!--				carId in (${inList})-->
+<!--			</foreach>-->
+<!--		</if>-->
+<!--		<![CDATA[-->
+<!--			and alarmTime>=#{startTime} and alarmTime <=#{endTime}-->
+<!--		]]>-->
+<!--		group by alarmType-->
+<!--	</select>-->
+
+	<select id="staDrivingByCar" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarStaVo">
+		select alarmType,COUNT(*) as alarmCount from tMachineAlarm where carId in(${carIds})
+																	 and alarmType in (70,71,72)
+			<![CDATA[ and alarmTime>=#{startTime} and alarmTime <=#{endTime}]]>
+		group by alarmType
+	</select>
+
+	<!--按车辆及告警分组-->
+	<select id="staGroupAlarmTypeByCar" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarStaVo" parameterType="map">
+		select carId,alarmType,COUNT(*) as alarmCount from tMachineAlarm where carId in(${carIds}) and alarmType in (${alarmTypes})
+		<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+		group by carId,alarmType
+	</select>
+
+	<sql id = "getByCarIdsAndAlarmTypes">
+		select <include refid="Base_Column_List" /> from tMachineAlarm where carId in(${params.carIds}) and alarmType in(${params.alarmTypes})
+		<![CDATA[
+		and alarmTime>=#{params.startTime} and alarmTime <=#{params.endTime}
+		]]>
+		order by alarmTime desc
+	</sql>
+
+	<select id="getByCarIdsAndAlarmTypesPage" resultType="com.swd.ljdw.alarm.entity.po.MachineAlarm" parameterType="map">
+		<include refid="getByCarIdsAndAlarmTypes"/>
+	</select>
+
+	<select id="getByCarIdsAndAlarmTypes" resultType="com.swd.ljdw.alarm.entity.po.MachineAlarm" parameterType="map">
+		<include refid="getByCarIdsAndAlarmTypes"/>
+	</select>
+
+	<!-- 添加 -->
+	<insert id="add" parameterType="com.swd.ljdw.alarm.entity.po.MachineAlarm">
+		insert into tMachineAlarm(carId,alarmType,speed,dir,pointType,lon,lat,alarmTime,pointTime,remark,staTime,attachmentBatchId)
+		values (#{carId},#{alarmType},#{speed},#{dir},#{pointType},#{lon},#{lat},#{alarmTime},#{pointTime},#{remark},#{staTime},#{attachmentBatchId})
+	</insert>
+
+	<!--按车辆及告警分组-->
+	<select id="staGroupAlarmTypeByCars" resultType="com.swd.ljdw.api.pojo.alarm.StaGroupAlarmTypeByCarsVo" parameterType="map">
+		select carId,alarmType,COUNT(*) as alarmCount from tMachineAlarm where carId in(${carIds}) and alarmType in (${alarmTypes})
+		<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+		group by carId,alarmType
+	</select>
+	<select id="getCountByCarId" resultType="com.swd.ljdw.alarm.entity.dto.res.GetCountByCarIdResDto">
+		select count(*) as totalCount, count(distinct alarmType) as alarmTypeCount
+		from tmachinealarm
+		where carId = #{carId}
+		  and alarmTime >= #{startTime}
+		  and #{endTime} >= alarmTime
+	</select>
+    <select id="getExitCarIds" resultType="java.lang.Long">
+		select carId from tmachinealarm
+		where status = 0
+		<if test="startTime != null and endTime != null">
+			and alarmTime between #{startTime} and #{endTime}
+		</if>
+		<if test="alarmType != null">
+			and alarmType in concat('(',#{alarmType},')')
+		</if>
+		group by carId
+	</select>
+	<select id="queryDetailApi" resultType="com.swd.ljdw.api.pojo.alarm.api.MachineAlarm">
+		select <include refid="Base_Column_List" /> from tMachineAlarm where carId = #{carId}
+		<if test="alarmTypes != null">and alarmType in(${alarmTypes})</if>
+		<![CDATA[
+		and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+		order by pointTime desc
+	</select>
+	<select id="staMachineAlarmByCarsAndType"
+			resultType="com.swd.ljdw.api.pojo.alarm.MachineAlarmVo">
+		select carId, alarmType, date_format(alarmTime,'%Y-%m-%d %H:%i:%s')  as alarmTime
+		from tMachineAlarm
+		where carId in(${carIds}) and alarmType in (${alarmTypes})
+		<![CDATA[
+			and alarmTime>=#{startTime} and alarmTime <=#{endTime}
+		]]>
+	</select>
+    <select id="staDrivingByCarId" resultType="com.swd.ljdw.alarm.entity.dto.res.AlarmCarStaVo">
+		select carId, alarmType,COUNT(*) as alarmCount from tMachineAlarm where carId = ${carId}
+																	 and alarmType in (70,71,72)
+			<![CDATA[ and alarmTime>=#{startTime} and alarmTime <=#{endTime}]]>
+		group by alarmType
+	</select>
+</mapper>

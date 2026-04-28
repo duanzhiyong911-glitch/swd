@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarRemindMsgDao">
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		remindMsgId, itemName, remindTime, remark, carId, machineName, fkId, fkIdType, createTime, readFlag
+	</sql>
+	
+	<sql id="Base_Column_Insert">
+		remindMsgId, itemName, remindTime, remark, carId, machineName, fkId, fkIdType, createTime, readFlag
+	</sql>
+	
+
+	<!-- 分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<!-- 分页查询 -->
+	<select id="getRemindMsgPage" parameterType="map" resultType="com.swd.ljdw.device.entity.po.CarRemindMsg">
+		select <include refid="Base_Column_List" /> from tCarRemindMsg where
+		fkId=#{fkId}
+		<if test="readFlag != null"> and readFlag=#{readFlag}</if>
+		order by createTime desc
+		limit #{rowIndex},${rowCount}
+	</select>
+	
+	<select id="getRemindMsgPageCount" parameterType="map" resultType="Integer">
+		select count(*) from tCarRemindMsg where fkId=#{fkId}
+		<if test="readFlag != null"> and readFlag=#{readFlag}</if>
+	</select>
+
+	
+	<insert id="insert" parameterType="com.swd.ljdw.device.entity.po.CarRemindMsg" >
+		insert tCarRemindMsg(<include refid="Base_Column_Insert" />) values
+		(#{remindMsgId},#{itemName},#{remindTime},#{remark},#{carId},#{machineName},#{fkId},#{fkIdType},#{createTime},#{readFlag})
+	</insert>
+	
+	<insert id="insertBatch" parameterType="java.util.List" >
+		insert tCarRemindMsg(<include refid="Base_Column_Insert" />) values
+		<foreach collection="list" item="item" separator=",">
+         (#{item.remindMsgId},#{item.itemName},#{item.remindTime},#{item.remark},#{item.carId},#{item.machineName},#{item.fkId},#{item.fkIdType},#{item.createTime},#{item.readFlag})
+		</foreach>
+	</insert>
+	
+	<!-- 消息中心功能 -->
+	<update id="updateReadByIdsBatch" parameterType="map">
+		update tCarRemindMsg set readFlag=1 where  remindMsgId in 
+		<foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+	           #{id}
+	    </foreach>
+	     and fkId=#{fkId} and fkIdType=#{fkIdType}
+	</update>
+	
+	<update id="updateAllReadByUser" parameterType="map">
+		update tCarRemindMsg set readFlag=1 where fkId=#{fkId} and fkIdType=#{fkIdType}
+	</update>
+	
+	<delete id="deleteByIdsBatch" parameterType="map">
+		delete from tCarRemindMsg where remindMsgId in
+		<foreach collection="ids"  item="id" open="(" separator="," close=")"  >
+	           #{id}
+	    </foreach>
+	     and fkId=#{fkId} and fkIdType=#{fkIdType}
+	</delete>
+	
+	<delete id="deleteAllByUser" parameterType="map">
+		delete from tCarRemindMsg where fkId=#{fkId} and fkIdType=#{fkIdType}
+		<if test="readFlag != null"> and readFlag=#{readFlag}</if>
+	</delete>
+
+	<select id="selectCarRemindByMsg" resultType="com.swd.ljdw.device.entity.po.CarRemindMsg">
+		select itemName,machineName,remark,
+			   date_format(remindTime,'%Y-%m-%d %H:%i:%s') as remindTime,
+			   date_format(createTime,'%Y-%m-%d %H:%i:%s')  as createTime
+		from tCarRemindMsg where remindMsgId=#{detailId}
+	</select>
+	
+</mapper>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.SupervisorDeviceRelationDao">
+
+    <sql id="Fic_Base_Column_Monitor">
+        car.carId, car.userId, car.imei, car.carGroupId, car.machineType, car.carType, car.machineName,
+		date_format(car.activeTime,'%Y-%m-%d %H:%i:%s') as activeTime,
+		case when car.serviceTime is null then date_format(car.platformTime,'%Y-%m-%d %H:%i:%s')
+		else date_format(car.serviceTime,'%Y-%m-%d %H:%i:%s') end as serviceTime,
+		date_format(car.platformTime,'%Y-%m-%d %H:%i:%s') as platformTime,
+		car.serviceState,car.deviceType
+    </sql>
+
+    <insert id="insertIgnore">
+        insert ignore into t_supervisor_device_relation(supervisor_emp_id, create_emp_id, ent_id, car_id, imei, machine_name, machine_type_id)
+        values
+        <foreach collection="relations" item="item" open="(" close=")" separator="),(">
+            #{item.supervisorEmpId}, #{item.createEmpId}, #{item.entId}, #{item.carId}, #{item.imei},
+            #{item.machineName}, #{item.machineType}
+        </foreach>
+    </insert>
+
+    <update id="updateMachineName">
+        update t_supervisor_device_relation set machine_name = #{machineName}
+        where car_id = #{carId}
+    </update>
+
+    <select id="overview" resultType="com.swd.ljdw.device.entity.dto.res.SupervisorDeviceOverviewDto">
+        select supervisor_emp_id, count(car_id) deviceCount from t_supervisor_device_relation
+        where supervisor_emp_id in
+        <foreach collection="supervisorEmpIds" item="item" open="(" close=")" separator=",">
+            #{item}
+        </foreach>
+        group by supervisor_emp_id
+    </select>
+
+    <select id="getFicMonitorCarsByUserId" resultType="com.swd.ljdw.device.entity.dto.CarDto">
+        select <include refid="Fic_Base_Column_Monitor"/> from t_supervisor_device_relation tfc
+        left join tCar car on tfc.car_id = car.carId
+        where tfc.supervisor_emp_id = #{supervisorEmpId}
+        <if test="activeFlag == 1">
+            and car.activeTime is not null
+        </if>
+        limit #{limitSize}
+    </select>
+
+    <update id="updateMachineNameBatch" parameterType="java.util.List">
+        <foreach collection="relations" item="item" separator=";">
+            update t_supervisor_device_relation
+            set machine_name = #{item.machineName}
+            where car_id = #{item.carId}
+        </foreach>
+    </update>
+
+</mapper>

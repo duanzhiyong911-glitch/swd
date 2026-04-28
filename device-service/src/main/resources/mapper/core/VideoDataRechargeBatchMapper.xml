@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.VideoDataRechargeBatchMapper">
+
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.VideoDataRechargeBatch">
+            <id property="id" column="id" />
+            <result property="rechargeType" column="recharge_type" />
+            <result property="carSize" column="car_size" />
+            <result property="carIds" column="car_ids" />
+            <result property="operator" column="operator" />
+            <result property="userName" column="user_name" />
+            <result property="operatorDate" column="operator_date" />
+            <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,recharge_type,car_size,car_ids,operator,user_name,
+        operator_date,create_time
+    </sql>
+
+    <!-- 获取带宽流量批次总数 -->
+    <select id="getBandwidthBatchCount" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM t_video_data_recharge_batch
+        <where>
+            <if test="batchId != null">
+                AND id LIKE CONCAT('%', #{batchId}, '%')
+            </if>
+            <if test="rechargeType != null">
+                AND recharge_type = #{rechargeType}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND operator_date >= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND operator_date &lt;= #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- 获取带宽流量批次列表 -->
+    <select id="getBandwidthBatchList" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM t_video_data_recharge_batch
+        <where>
+            <if test="batchId != null">
+                AND id LIKE CONCAT('%', #{batchId}, '%')
+            </if>
+            <if test="rechargeType != null">
+                AND recharge_type = #{rechargeType}
+            </if>
+            <if test="userName != null and userName != ''">
+                AND user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND operator_date >= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND operator_date &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY operator_date DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+</mapper>

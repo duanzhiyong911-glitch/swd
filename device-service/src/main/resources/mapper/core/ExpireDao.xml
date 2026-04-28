@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.device.mapper.core.ExpireDao">
+  <resultMap id="BaseResultMap" type="com.swd.ljdw.device.entity.po.Expire">
+    <id column="expire_id" property="expireId" />
+    <result column="user_id" property="userId" />
+    <result column="user_type" property="userType" />
+    <result column="create_time" property="createTime" />
+    <result column="update_time" property="updateTime" />
+    <result column="expired_count" property="expiredCount" />
+    <result column="expiring_count" property="expiringCount" />
+    <result column="recent_day" property="recentDay" />
+    <result column="is_read" property="read" />
+    <result column="recent_car_id" property="recentCarId" />
+  </resultMap>
+
+  <sql id="Base_Column_List">
+    expire_id, fk_id, fk_id_type,
+    date_format(create_time,'%Y-%m-%d %H:%i:%s') as create_time,
+    date_format(update_time,'%Y-%m-%d %H:%i:%s') as update_time,
+    expired_count, expiring_count, recent_day, is_read, recent_car_id
+  </sql>
+
+  <select id="selectById" parameterType="Long" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" /> from tExpire
+    where expire_id = #{expireId}
+  </select>
+
+  <select id="getByUser" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" /> from tExpire
+    where   user_id = #{userId} and user_type = #{userType}
+  </select>
+
+  <select id="getById"  resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" /> from tExpire where expire_id = #{expireId}
+  </select>
+  <select id="getByFkId" resultType="com.swd.ljdw.device.entity.po.Expire">
+    select <include refid="Base_Column_List" /> from tExpire
+    where   fk_id = #{fkId} and fk_id_type = #{fkIdType}
+  </select>
+
+  <delete id="deleteById" parameterType="Long">
+    delete from tExpire  where expire_id = #{expireId}
+  </delete>
+  
+  <insert id="insert" parameterType="com.swd.ljdw.device.entity.po.Expire">
+    insert into tExpire (fk_id, fk_id_type, create_time, update_time, expired_count, expiring_count, recent_day, is_read)
+    values (#{fkId}, #{fkIdType}, #{createTime}, #{updateTime}, #{expiredCount}, #{expiringCount}, #{recentDay},#{read})
+  </insert>
+  
+  <update id="updateById" parameterType="com.swd.ljdw.device.entity.po.Expire">
+    update tExpire
+    <set>
+      <if test="updateTime != null">
+        update_time = #{updateTime},
+      </if>
+      <if test="expiredCount != null">
+        expired_count = #{expiredCount},
+      </if>
+      <if test="expiringCount != null">
+        expiring_count = #{expiringCount},
+      </if>
+      <if test="recentDay != null">
+        recent_day = #{recentDay},
+      </if>
+      <if test="read != null">
+        is_read = #{read},
+      </if>
+    </set>
+    where expire_id = #{expireId}
+  </update>
+  
+ 
+</mapper>

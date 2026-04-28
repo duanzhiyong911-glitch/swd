@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.CarAlarmSwitchMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		carId,type,isOpen,value
+	</sql>
+
+	<!-- 根据车辆Id查询 -->
+	<select id="getByCarId" resultType="com.swd.ljdw.commons.pojo.CarAlarmSwitch" parameterType="Long">
+		select carId,type,isOpen,value from tCarAlarmSwitch where carId=#{carId}
+	</select>
+
+	<!-- 根据车辆Id和类型查询 -->
+	<select id="getByCarIdAndType" resultType="com.swd.ljdw.commons.pojo.CarAlarmSwitch" parameterType="map">
+		select carId,type,isOpen,value from tCarAlarmSwitch where carId=#{carId} and type=#{type}
+	</select>
+
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.commons.pojo.CarAlarmSwitch">
+		insert into tCarAlarmSwitch(carId,type,isOpen,value)
+		values (#{carId},#{type},#{isOpen},#{value})
+	</insert>
+
+	<!-- 更新 -->
+	<update id="update" parameterType="com.swd.ljdw.commons.pojo.CarAlarmSwitch">
+		update tCarAlarmSwitch set isOpen=#{isOpen},value=#{value} where carId=#{carId} and type=#{type}
+	</update>
+
+	<select id="getByTypeAndCarIds" resultType="com.swd.ljdw.api.pojo.alarm.CarAlarmSwitchVo" parameterType="map">
+		select <include refid="Base_Column_List" /> from tCarAlarmSwitch where carId in(${carIds}) and type=#{type}
+	</select>
+	<select id="listCarAlarmSwitch" resultType="com.swd.ljdw.commons.pojo.CarAlarmSwitch">
+		select
+		tc.carId,tc.type,tc.isOpen,tc.value
+		from tCarAlarmSwitch tc
+		<where>
+			<if test="params.carId!=null and params.carId!=''">
+				and tc.carId=#{params.carId}
+			</if>
+			<if test="params.type!=null and params.type!=''">
+				and tc.type=#{params.type}
+			</if>
+		</where>
+	</select>
+</mapper>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.device.mapper.core.LastPositionDao">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		imei,pointType,lon,lat,altitude,speed,dir,status,alarm,exData,remark,
+		date_format(pointDt,'%Y-%m-%d %H:%i:%s') as pointDt,date_format(dataDt,'%Y-%m-%d %H:%i:%s') as dataDt
+	</sql>
+
+	<sql id="Base_Column_List_Insert">
+		imei,pointType,lon,lat,altitude,speed,dir,status,alarm,exData,remark,pointDt,dataDt,`online`
+	</sql>
+
+	<!-- 基础字段 -->
+	<sql id="Base_Insert_Column_List">
+		imei,dataDt,pointDt,pointType,lon,lat,altitude,stopDt,speed,dir,status,alarm,exData,remark,online,runStatus
+	</sql>
+
+	<!-- 根据imei和时间查询 -->
+	<select id="getByImeisAndTimePageCount" resultType="Integer" parameterType="map">
+		select count(*) from tLastPos where imei in(${imeis})
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+	</select>
+
+	<!-- 超速详情 -->
+	<select id="getByImeisAndTimePage" resultType="com.swd.ljdw.device.entity.po.LastPos" parameterType="map">
+		select <include refid="Base_Column_List" /> from tLastPos where imei in(${imeis})
+		<![CDATA[
+		and pointDt>=#{startTime} and pointDt <=#{endTime}
+		]]>
+		order by pointDt
+		limit #{rowIndex},${rowCount}
+	</select>
+
+	<select id="getByImei" resultType="com.swd.ljdw.device.entity.po.LastPos">
+		select <include refid="Base_Column_List" /> from tLastPos where imei = #{imei}
+	</select>
+	
+	<delete id="deleteByImei" parameterType="String">
+		delete from tLastPos where imei=#{imei}
+	</delete>
+    <delete id="delByImeiList">
+		delete from tlastpos
+		where imei in (
+			<foreach collection="imeiList" item="imei" separator=",">
+				#{imei}
+			</foreach>
+		)
+	</delete>
+
+	<insert id="insert" parameterType="map">
+		insert tLastPos(<include refid="Base_Column_List_Insert" />) values
+		(#{imei},#{pointType},#{lon},#{lat},#{altitude},#{speed},#{dir},#{status},#{alarm},#{exData},#{remark},#{pointDt},#{dataDt},3)
+	</insert>
+
+	<select id="listTimeout" resultType="com.swd.ljdw.device.entity.po.LastPos" parameterType="map">
+		select <include refid="Base_Column_List" />  from tLastPos  where
+		<![CDATA[ TIMESTAMPDIFF(MINUTE,dataDt,UTC_TIMESTAMP()) >=#{timeout} ]]>
+		and (oldDataDt is null or dataDt>oldDataDt) limit 1000
+	</select>
+
+	<update id="offlineUpdate" parameterType="map">
+		update tLastPos set dataDt=#{dataDt},`online`=4 where imei=#{imei}
+	</update>
+
+	<update id="onlineUpdate" parameterType="map">
+		update tLastPos set pointType=#{pointType},lon=#{lon},lat=#{lat},altitude=#{altitude},speed=#{speed},dir=#{dir},
+							status=#{status},exData=#{exData},remark=#{remark},pointDt=#{pointDt},dataDt=#{dataDt},`online`=3
+		where imei=#{imei}
+	</update>
+
+
+	<!--获取所有(已激活)设备 的最后定位点-->
+	<!--/*select lon as 'longitude', lat as 'latitude' from tLastPos where imei in(select imei from tCar where activeTime is not null and userId = #{userId})*/-->
+	<select id="getLasPosByUser" resultType="com.swd.ljdw.device.entity.pojo.LatLng" parameterType="Long">
+		select lon as 'longitude', lat as 'latitude',t2.carId
+		from tLastPos t1,
+			 (select carId, imei
+			  from tCar
+			  where activeTime is not null
+			    <choose>
+					<when test="objectType == 1">
+						and ent_id = #{objectId}
+					</when>
+			    	<otherwise>
+						and dept_id = #{objectId}
+					</otherwise>
+				</choose>
+			    ) t2
+		WHERE t1.imei in (t2.imei)
+	</select>
+
+	<!-- 分页获取在线设备 -->
+	<select id="getOnlinePage" resultType="String">
+		select imei from tLastPos where `online` in (1,3)
+	</select>
+
+    <select id="selectLastOnlineImei" resultType="com.swd.ljdw.device.entity.pojo.LastPosDto">
+		select imei,dataDt from tLastPos
+		where `online` in (1,3)
+		<if test="startTime != null">
+		   and dataDt >= #{startTime}
+		</if>
+	</select>
+
+	<update id="updateStopDt" parameterType="com.swd.ljdw.device.entity.po.LastPos">
+		update tLastPos
+		set stopDt = #{stopDt},
+			speed = #{speed}
+		where imei = #{imei}
+	</update>
+	<update id="updateOnlineByImeiList">
+		UPDATE tlastpos
+		SET `online` = 0
+		WHERE imei IN
+		<foreach collection="imeiList" item="imei" open="(" separator="," close=")">
+			#{imei}
+		</foreach>
+	</update>
+
+	<delete id="clearTempTable">
+		DROP TEMPORARY TABLE IF EXISTS temp_lastpos_updates;
+	</delete>
+    <delete id="delByImeiStr">
+		delete from tlastpos
+		where imei in (${imeiStr})
+	</delete>
+
+    <update id="createTempTable">
+		CREATE TEMPORARY TABLE temp_lastpos_updates (
+			imei VARCHAR(15) PRIMARY KEY,
+			online INT(11)
+		);
+	</update>
+
+	<insert id="insertTempData">
+		INSERT INTO temp_lastpos_updates (imei, online)
+		VALUES
+		<foreach collection="batch" item="item" separator=",">
+			(#{item.imei}, #{item.online})
+		</foreach>
+	</insert>
+
+
+	<update id="updateFromTempTable">
+		UPDATE tlastpos d
+			JOIN temp_lastpos_updates t
+			ON d.imei = t.imei
+		SET d.online = t.online;
+	</update>
+
+	<select id="listByImeis" resultType="com.swd.ljdw.device.entity.po.LastPos">
+		SELECT * FROM tlastpos WHERE imei IN
+		<foreach item="imei" collection="imeis" open="(" separator="," close=")">
+			#{imei}
+		</foreach>
+	</select>
+	<insert id="batchInsertLastPos">
+		insert into tlastpos(<include refid="Base_Insert_Column_List" />) values
+		<foreach item="pos" collection="list" separator=",">
+			(
+			#{pos.imei},#{pos.dataDt},#{pos.pointDt},
+			#{pos.pointType},#{pos.lon},#{pos.lat},
+			#{pos.altitude},#{pos.stopDt},#{pos.speed},
+			#{pos.dir},#{pos.status},#{pos.alarm},
+			#{pos.exData},#{pos.remark},#{pos.online}, #{pos.runStatus}
+			)
+		</foreach>
+	</insert>
+
+	<update id="batchUpdateLastPos">
+		<foreach collection="list" item="item" separator=";">
+			UPDATE tlastpos
+			SET
+			<if test="item.stopDt != null and item.stopDt != ''">
+			    stopDt=#{item.stopDt},
+            </if>
+			dataDt=#{item.dataDt},pointDt=#{item.pointDt},
+			pointType=#{item.pointType},lon=#{item.lon},lat=#{item.lat},
+			altitude=#{item.altitude},speed=#{item.speed},
+			dir=#{item.dir}, status=#{item.status},alarm=#{item.alarm},
+			exData=#{item.exData},remark=#{item.remark},`online`=#{item.online}, runStatus=#{item.runStatus}
+			where imei=#{item.imei}
+		</foreach>
+	</update>
+
+	<select id="countDeviceByRange" resultType="java.lang.Integer">
+		select count(imei) from tlastpos where pointDt between #{start} and #{end} order by pointDt asc
+	</select>
+	<select id="queryImeiListByTimePage" resultType="java.lang.String">
+		select imei
+		from tlastpos
+		where pointDt between #{start} and #{end}
+		order by pointDt asc limit #{offset}, #{size}
+	</select>
+
+	<select id="getHasPositionImeiList" resultType="String" parameterType="map">
+		select distinct imei from tLastPos
+		where imei in
+		<foreach collection="imeiList" item="imei" open="(" close=")" separator=",">
+			#{imei}
+		</foreach>
+		<![CDATA[
+   		 and pointDt >= #{startTime}
+   		 ]]>
+	</select>
+
+    <select id="getByImeis" resultType="com.swd.ljdw.device.entity.po.LastPos">
+		select <include refid="Base_Column_List" /> from tLastPos where imei in(${imeis})
+		order by pointDt
+	</select>
+</mapper>

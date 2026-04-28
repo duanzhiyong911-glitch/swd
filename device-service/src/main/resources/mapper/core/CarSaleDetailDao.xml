@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.swd.ljdw.device.mapper.core.CarSaleDetailDao">
+
+    <sql id="Base_Column_List">
+        saleId, imei, machineTypeId, machineTypeName, machineName, orginUserName, orginName
+    </sql>
+
+    <insert id="insert"  parameterType="com.swd.ljdw.device.entity.dto.CarSaleDetailDto">
+        insert into tCarSaleDetail(saleId,imei,machineTypeId,machineTypeName,machineName,orginUserName,orginName)
+        values (#{saleId},#{imei},#{machineTypeId},#{machineTypeName},#{machineName},#{orginUserName},#{orginName})
+    </insert>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert into  tCarSaleDetail(saleId,imei,machineTypeId,machineTypeName,machineName,originEntId,originEntName, originAdminId, originAdminName) values
+        <foreach collection="list" item="item" separator="," >
+            (#{item.saleId},#{item.imei},#{item.machineTypeId},#{item.machineTypeName}, #{item.machineName}, #{item.originEntId}, #{item.originEntName}, #{item.originAdminId}, #{item.originAdminName})
+        </foreach>
+    </insert>
+
+
+    <select id="selectById" parameterType="java.lang.Long" resultType="com.swd.ljdw.device.entity.dto.CarSaleDetailDto">
+        select <include refid="Base_Column_List" /> from tCarSaleDetail where saleId = #{saleId}
+    </select>
+
+    <select id="getListCount" resultType="java.lang.Integer" parameterType="map">
+        select count(*) from tCarSaleDetail where saleId= #{saleId}
+        <if test="machineTypeId != null">and machineTypeId = #{machineTypeId}</if>
+        <if test="machineName != null and machineName != ''">
+            and machineName like CONCAT('%', #{machineName} , '%')
+        </if>
+        <if test="machineTypeName != null and machineTypeName != ''">
+            and machineTypeName like CONCAT('%' , #{machineTypeName} , '%')
+        </if>
+        <if test="imei != null and imei != ''">
+            and imei like CONCAT('%' , #{imei} ,'%')
+        </if>
+    </select>
+    <select id="getList" resultType="com.swd.ljdw.device.entity.dto.CarSaleDetailDto">
+        select saleId,
+               imei,
+               machineTypeId,
+               machineTypeName,
+               machineName,
+               originEntId,
+               originEntName,
+               originAdminId,
+               originAdminName
+        from tcarsaledetail
+        where saleId = #{param.saleId}
+        <if test="param.imei != null and param.imei != ''">and imei like CONCAT('%', #{param.imei}, '%')</if>
+        <if test="param.machineTypeId != null">and machineTypeId = #{param.machineTypeId}</if>
+        <if test="param.machineName != null and param.machineName != ''">and machineName like CONCAT('%', #{param.machineName}, '%')</if>
+    </select>
+
+    <delete id="removeByIds">
+        delete from tCarSaleDetail where saleId in
+        <foreach item="saleId" collection="array" open="(" separator="," close=")">
+          #{saleId}
+        </foreach>
+    </delete>
+
+    <update id="update" parameterType="com.swd.ljdw.device.entity.dto.CarSaleDetailDto">
+        update tCarSaleDetail
+        <set>
+           <if test="imei != null">imei = #{imei},</if>
+           <if test="machineTypeName != null">machineTypeName = #{machineTypeName},</if>
+           <if test="machineName != null">machineName = #{machineName},</if>
+           <if test="orginName != null">orginName = #{orginName},</if>
+        </set>
+        where saleId = #{saleId}
+    </update>
+
+</mapper>

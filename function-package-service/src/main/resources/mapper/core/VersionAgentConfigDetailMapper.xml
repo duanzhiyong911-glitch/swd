@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.swd.ljdw.function.pack.mapper.core.VersionAgentConfigDetailMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.swd.ljdw.function.pack.entity.po.VersionAgentConfigDetail">
+        <id column="id" property="id"/>
+        <result column="version_agent_config_id" property="versionAgentConfigId"/>
+        <result column="period_id" property="periodId"/>
+        <result column="agent_price" property="agentPrice"/>
+        <result column="sale_price" property="salePrice"/>
+        <result column="discount" property="discount"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="getVersionAgentConfigDetail" resultType="com.swd.ljdw.function.pack.entity.po.VersionAgentPrice">
+        select t_saas_version_agent_config.version_id, agent_price
+        from t_saas_version_agent_config_detail
+                 join t_saas_version_agent_config on t_saas_version_agent_config_detail.version_agent_config_id = t_saas_version_agent_config.id
+                 join t_saas_version_period
+                      on t_saas_version_period.period_id = t_saas_version_agent_config_detail.period_id and
+                         t_saas_version_period.version_id = t_saas_version_agent_config.version_id
+        where t_saas_version_agent_config.version_id in (
+            <foreach collection="versionIdList" item="versionId" separator=",">
+                #{versionId}
+            </foreach>
+            )
+          and t_saas_version_agent_config.ent_id = #{entId}
+          and t_saas_version_agent_config.deleted = 0
+          and t_saas_version_period.lifetime = #{liftTime}
+          and t_saas_version_period.deleted = 0
+    </select>
+
+    <delete id="deleteByVersionAgentConfigId">
+        delete from t_saas_version_agent_config_detail
+        where version_agent_config_id in (
+        <foreach collection="versionAgentConfigIds" separator="," item="versionAgentConfigId">
+            #{versionAgentConfigId}
+        </foreach>
+        )
+    </delete>
+
+</mapper>

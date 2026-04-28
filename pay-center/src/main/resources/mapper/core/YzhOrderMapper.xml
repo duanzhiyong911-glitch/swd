@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.pay.mapper.core.YzhOrderMapper">
+
+
+    <insert id="insert">
+        INSERT INTO `tb_yunzhanghu_order` (`order_id`, `bus_trade_no`, `platform_id`, `pay_type`, `pay`, `ref`, `request_id`,
+                                           `status`, `status_detail`, `pay_remark`, `create_time`,`card_no`)
+        VALUES (#{orderId}, #{busTradeNo}, #{platformId},
+                #{payType}, #{pay}, #{ref}, #{requestId}, #{status}, #{statusDetail}, #{payRemark}, #{createTime},#{cardNo})
+
+    </insert>
+
+    <update id="updateOrder">
+        update tb_yunzhanghu_order
+        <set>
+            <if test="brokerBankBill != null and brokerBankBill != ''">
+                broker_bank_bill = #{brokerBankBill},
+            </if>
+            <if test="status != null and status != ''">
+                status = #{status},
+            </if>
+            <if test="statusDetail != null and statusDetail != ''">
+                status_detail = #{statusDetail},
+            </if>
+            <if test="statusDetailMessage != null and statusDetailMessage != ''">
+                status_detail_message = #{statusDetailMessage},
+            </if>
+            <if test="statusMessage != null and statusMessage != ''">
+                status_message = #{statusMessage},
+            </if>
+            <if test="finishedTime != null and finishedTime != ''">
+                finished_time = #{finishedTime},
+            </if>
+            <if test="payRemark != null and payRemark != ''">
+                pay_remark = #{payRemark},
+            </if>
+            <if test="realName != null and realName != ''">
+                real_name = #{realName},
+            </if>
+            <if test="bankName != null and bankName != ''">
+                bank_name = #{bankName},
+            </if>
+            <if test="ref != null and ref != ''">
+                ref = #{ref},
+            </if>
+            update_time = UTC_TIMESTAMP()
+        </set>
+        <where>
+            order_id = #{orderId}
+        </where>
+    </update>
+
+    <select id="queryById" resultType="com.swd.ljdw.pay.entity.po.YunZhangHuOrder">
+        SELECT
+            order_id orderId,
+            bus_trade_no busTradeNo,
+            platform_id platformId,
+            pay_type payType,
+            pay,
+            ref,
+            broker_bank_bill brokerBankBill,
+            request_id requestId,
+            `status`,
+            finished_time finishedTime,
+            status_detail statusDetail,
+            status_message statusMessage,
+            status_detail_message statusDetailMessage,
+            pay_remark payRemark,
+            real_name realName,
+            card_no cardNo,
+            bank_name bankName
+        FROM
+            tb_yunzhanghu_order
+        WHERE
+            order_id = #{orderId}
+    </select>
+    <select id="queryByBusTradeNo" resultType="com.swd.ljdw.pay.entity.po.YunZhangHuOrder">
+        SELECT
+            order_id orderId,
+            bus_trade_no busTradeNo,
+            platform_id platformId,
+            pay_type payType,
+            pay,
+            ref,
+            broker_bank_bill brokerBankBill,
+            request_id requestId,
+            `status`,
+            finished_time finishedTime,
+            status_detail statusDetail,
+            status_message statusMessage,
+            status_detail_message statusDetailMessage,
+            pay_remark payRemark,
+            real_name realName,
+            card_no cardNo,
+            bank_name bankName
+        FROM
+            tb_yunzhanghu_order
+        WHERE
+            bus_trade_no = #{busTradeNo}
+    </select>
+
+
+</mapper>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.swd.ljdw.alarm.mapper.core.UserMsgMapper">
+
+	<!-- 基础字段 -->
+	<sql id="Base_Column_List">
+		msgId,fkIdType,fkId,carId,machineName,msgType,
+		date_format(msgTime,'%Y-%m-%d %H:%i:%s') as msgTime
+		,title,content,extData,remark,isRead
+	</sql>
+	
+	<!-- 添加 -->
+	<insert id="insert" parameterType="com.swd.ljdw.alarm.entity.po.UserMsg">
+		insert into tUserMsg(msgId,fkIdType,fkId,carId,machineName,msgType,msgTime,title,content,extData,remark)values
+		(#{userMsg.msgId},#{userMsg.fkIdType},#{userMsg.fkId},#{userMsg.carId},#{userMsg.machineName},#{userMsg.msgType},#{userMsg.msgTime},#{userMsg.title},#{userMsg.content},#{userMsg.extData},#{userMsg.remark})
+	</insert>
+	
+	<!-- 更新为已经读 -->
+	<update id="updateRead" parameterType="String">
+		update tUserMsg set isRead=1 where msgId=#{msgId}
+	</update>
+	
+	<!-- 更新所有为已经读 -->
+	<update id="updateAllRead" parameterType="map">
+		update tUserMsg set isRead=1 where fkIdType=#{fkIdType} and fkId=#{fkId}
+	</update>
+	
+	<!-- 删除旧的消息 -->
+	<delete id="delOldMsg" parameterType="map">
+		delete from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId} and carId=#{carId} and msgType=#{msgType}
+	</delete>
+	
+	<select id="getUserCarMsg" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.UserMsg">
+		select <include refid="Base_Column_List" /> from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId} and carId=#{carId} and msgType=#{msgType}
+	</select>
+	
+	<!-- 分页操作 -->
+	<!-- 根据条件查询符合记录的条数 -->
+	<select id="getNotReadByUserPageCount" parameterType="map" resultType="Integer">
+		select count(1) from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId}
+		<if test="msgType != null"><![CDATA[ and msgType=#{msgType} ]]> </if>
+	</select>
+	
+	<!-- 分页查询 -->
+	<select id="getNotReadByUserPage" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.UserMsg">
+		select <include refid="Base_Column_List" /> from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId}
+		<if test="msgType != null"><![CDATA[ and msgType=#{msgType} ]]> </if>
+		order by msgTime desc limit ${rowIndex},${rowCount}
+
+	</select>
+	
+	<!-- 根据消息类型查询最新一条 -->
+	<select id="getNew" parameterType="map" resultType="com.swd.ljdw.alarm.entity.po.UserMsg">
+		select  <include refid="Base_Column_List" /> from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId}
+		and msgType=#{msgType} order by msgTime desc limit 0,1
+	</select>
+
+	<!--获取一条未读-->
+	<select id="getTop1UnRead" resultType="com.swd.ljdw.alarm.entity.po.UserMsg">
+		select  msgId  from tUserMsg where fkIdType=#{fkIdType} and fkId=#{fkId} and msgType=#{msgType} and isRead = 0 limit 0,1
+	</select>
+
+</mapper>
