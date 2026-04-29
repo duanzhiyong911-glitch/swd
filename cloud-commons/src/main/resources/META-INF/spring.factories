@@ -1,3 +1,0 @@
-org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-  com.swd.ljdw.commons.config.CarJoinAutoConfiguration,\
-  com.swd.ljdw.commons.config.EnterpriseJoinAutoConfiguration
